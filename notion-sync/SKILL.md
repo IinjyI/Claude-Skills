@@ -1,0 +1,135 @@
+---
+name: notion-commit-sync
+description: Turn a git repo's commit history into tasks in the Notion "Projects & Tasks" tracker. It creates tasks grouped by feature, each with state, assignee, start and completed dates, a commit list, the project link and a parent task. It also updates tasks an earlier sync created when new commits continue them, and skips commits already logged. Use whenever the user wants Notion, the task board or the tracker to reflect what was committed or pushed, even if they never say "sync". Examples: "sync my commits to notion", "add the tasks in the commit messages to the SCADAML project", "log this week's work in notion", "update notion with what Salma pushed", "backfill notion from the git history", "put the PPE repo's work on the board". Not for writing commit messages, changelogs or release notes that stay in the repo.
+---
+
+# Commit log → Notion tasks
+
+Commits are written for developers. The Notion tracker is read by the team and their manager to see what got done, by whom and when. The job is to translate one into the other: group commits into the pieces of work a person would name in a stand-up, put each one where it belongs in the existing task tree, and never log the same commit twice.
+
+Notion is shared, so everything goes through a plan the user approves before anything is written.
+
+## Known setup
+
+These are the ones in use so far. Fetch them to confirm; if a fetch fails, search Notion for "Projects & Tasks".
+
+- Workspace "MIT". Page "Projects & Tasks" holds two databases:
+  - **Projects** `collection://30f2e415-a2c4-8124-a1fa-000bc1d005e3` (title `Project name`). Unfiltered "Board" view: `view://30f2e415-a2c4-81ee-ac02-000cab4f9b58`.
+  - **Tasks** `collection://30f2e415-a2c4-81f6-9d12-000b1d6b1a75` (title `Task name`; relations `Project`, `Parent-task`, `Sub-tasks`; text `Commits`). Unfiltered "All" view: `view://30f2e415-a2c4-8109-b4ee-000c3c5544ab`.
+- Repo → project matches confirmed so far: `SCADAML` → SCADAML. When you confirm a new match with the user, mention that it can be added here.
+- Repo-specific runtime paths. Commits touching only these are app state, not work. Pass them to the script as `--runtime-glob`:
+  - SCADAML: `data/loggers/*`, `data/storage/*`
+
+## Workflow
+
+### 1. Find the repo and its project
+
+Use the repo the user names, or the current directory. Read all projects from the Projects database (view mode, as in step 2) and match them against the repo's folder name and its `origin` remote name. Repo names and project names often differ (folder `PPE`, remote `PPE-Full-App`, project "AI PPE"). Pick the clear match and state it in the plan. If two projects fit, or none does, ask the user; don't guess, because a wrong project buries the tasks where nobody looks.
+
+### 2. Read what Notion already has
+
+Fetch the Tasks data source for its live schema. Assignee options, tags and statuses change as the team changes, so never rely on a remembered list. If there is no `Commits` property, stop and ask before adding one: it is a schema change to a shared database. Once approved, add it with `ADD COLUMN "Commits" RICH_TEXT`.
+
+Then read every task through an **unfiltered view**:
+- Call `notion-query-data-sources` with `mode: "view"`, the view URL and `page_size: 100`.
+- Follow `next_cursor` until `has_more` is false.
+- Keep only the rows whose `Project` contains this project's page id.
+
+Use view mode, not SQL or rows mode. On this Notion plan, SQL and rows queries draw on a small shared workspace quota that runs out within a session; view mode has no quota. If you don't know a view, fetch the *database* URL (not the `collection://` one) to list its views, and pick one without filters. Rows omit empty relations, so a missing `Parent-task` means top-level. If a query fails with `usage_limit_reached`, follow the error's own guidance: tell the user once, offering to try again later or its recovery link. Don't retry the same call in a loop.
+
+From these rows you get three things:
+- the hashes already logged (all `Commits` values joined)
+- the task tree that new tasks hang from (`Parent-task`)
+- the tasks earlier syncs created (`Commits` set), which new commits may continue
+
+### 3. Collect the commits
+
+```bash
+python <skill-dir>/scripts/collect_commits.py --repo <path> --synced "<all hashes from step 2>" --check-remote [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--runtime-glob "<glob>"]
+```
+
+- **Unfetched work.** `remote_check.unfetched` lists branches where origin has commits this clone hasn't fetched; teammates push all the time, and a sync that misses their work looks broken.
+  - When the list isn't empty, run `git fetch origin` and rerun the script. Fetching only updates remote-tracking refs, never the user's branches or working tree.
+  - If fetching isn't possible (no network, or no credentials), say which branches are behind.
+
+- **Window.** With no `--since`, the script resumes 14 days before the newest commit already in Notion, so commits pushed late from other branches still show up. Pass `--since`/`--until` when the user names a period ("July's commits", "since the last release").
+- **First sync.** If nothing in Notion anchors the window, the script returns `"first_sync": true` with commit counts per month and per author instead of commits. Ask the user where to start, offering the full history (with its count) and a sensible recent cut-off. Then rerun with `--since`.
+- **Statuses.** Each commit comes back as `new`, `synced`, or `skip` with a `skip_reason`: stash, empty, runtime-state-only, housekeeping-only, or rebased-duplicate with `duplicate_of`.
+  - Trust the skip reasons, but use judgment on the rest. A commit whose subject says it only checks in state ("Local historian DB state…") and whose remaining files are generated is still noise.
+  - A rebased duplicate goes into the same task as its original, so both hashes count as synced.
+- **Nothing new.** If no commit is `new`, say so plainly and stop. That is the expected result when the tracker is already up to date.
+
+Read the bodies and file lists, not just subjects. Terse subjects ("fix bug in stds count") only make sense next to their neighbours, and files touched tell you which module the work belongs to.
+
+### 4. Build the plan
+
+**Group into tasks.** One task is one piece of work someone would recognize.
+- Merge commits that build or fix the same feature, even across days. For example, "fix bug in STDS and JOINTS logic", "edit STDs formula", "fix bug in stds count", "STDs out logic done" and "make STDS calculation based on Imperial Units" become one task, "Stands (STDs) and joints count".
+- Split a commit whose message delivers clearly separate features, such as "Add widget copy/paste, depth channels as a source, and text channel values".
+- A commit may feed two tasks; list it in both.
+
+**Continue earlier tasks.** If new commits extend a task an earlier sync created (it has `Commits`), plan an **update** instead of a new task. Append the hashes and the commit lines in its body, move `Completed on`, and change its status only if the commits finish it, for example a Hydraulics task "In Progress" plus a commit "finish ECD calculation". Leave manually created tasks (no `Commits`) alone; new work under them becomes a sub-task. People own those tasks, and silently rewriting them erodes trust in the board.
+
+**Fields for each new task:**
+- **Task name**: a short noun phrase in the team's own terms (STDs, BD/MD, WOB, ECD), sentence case, like the existing tasks. Not the raw commit subject.
+- **Status**: `Done` once committed on any branch. Use `In Progress` when the latest commit says work continues ("work on", "WIP", "started", "initial", "partial", "part 1"). Don't infer other statuses from commits.
+- **Assignee**: map each author to an Assignee option by first name, checking the author name and the email local part, ignoring case and punctuation ("IinjyI" → Injy, "Salma_ Abdelaleem" → Salma). List every author who contributed. If an author has no option, leave that person out and flag it. Don't create options without asking.
+- **Start date**: the first commit's author date. **Completed on**: the last commit's date, only when Done. Leave **Due** empty; commits don't say what was promised. Both dates use `is_datetime` 0.
+- **Tags**: only existing options. Use one type tag (New Feature, Bug or Improvement), plus a stack tag when one matches the repo (e.g. Python). If nothing fits, use no tags.
+- **Summary**: one sentence on what changed for someone using the software.
+- **Commits**: the 7-character hashes of every commit in the task, space-separated.
+- **Project**: the project page URL.
+- **Parent-task**: the most specific existing task the work belongs under, e.g. leaf "Lag" over its parent "Calculations". Read the task tree from step 2. Use the files touched to decide which module a commit belongs to. If nothing fits, leave it top-level and say so.
+
+**Page body:**
+
+```
+**Commits** (branch `<ref>`)
+- `<short>` · <mention-date start="YYYY-MM-DD"/> · <commit subject, verbatim>
+```
+
+Keep subjects verbatim, typos included; it's the record. For very long subjects, quote the relevant part with "…".
+
+### 5. Show the plan and wait
+
+Present one compact table, then anything that needs a decision:
+
+| # | Action | Task | Status | Assignee | Start → Done | Parent | Commits |
+|---|---|---|---|---|---|---|---|
+| 1 | new | Trip speed (tripping in / out) | Done | Salma | 09-01 → 09-14 | Calculations | 9eaa31d 927eaf7 02ab7a7 bb9076a |
+| 2 | update | Hydraulics tab: hydrostatic pressure and ECD | In Progress → Done | Salma | 10-05 → 10-20 | (unchanged) | +a1b2c3d |
+
+Below the table:
+- the project matched and the commit window used
+- skipped commits with their reasons
+- authors with no Assignee option
+- placements that could reasonably go elsewhere
+
+Ask for a go-ahead and stop. If the user adjusts something, update the plan; show it again only if the change was large.
+
+### 6. Write, then verify
+
+- **Create** new tasks with `notion-create-pages`, parent `{"data_source_id": "<tasks id>"}`, up to 20 pages per call, `allow_async: false`. Set every property in that one call, `Parent-task` and `Commits` included:
+  - relations: arrays of page URLs
+  - multi-selects: arrays of option names
+  - dates: `date:<Name>:start` and `date:<Name>:is_datetime`
+  - `Commits` and `Summary`: plain strings
+- **Update** continued tasks with `notion-update-page`:
+  - `update_properties` for Commits, dates and status
+  - `insert_content` at the end of the body for the new commit lines
+- **Verify** against the write responses. `notion-create-pages` echoes each page's stored properties. Check that every planned hash appears in some task's `Commits`, and that every new task has the planned parent and project. Fetch any task you updated and confirm the change landed. Fix gaps before reporting; never report a write that didn't land.
+
+### 7. Report
+
+Keep it short:
+- what was created and updated, with counts by assignee and status
+- which parents received tasks
+- anything flagged
+- a link to the project page
+
+## Things to avoid
+
+- Writing anything before the user approves the plan, or editing manually created tasks beyond receiving new sub-tasks.
+- Logging a commit twice. The `Commits` column is the single source of truth for what is synced, so every hash you write must land there.
+- One task per commit by default. The tracker becomes unreadable, and the team stops opening it.
+- Inventing schema: new statuses, tags, assignee options or properties need the user's say-so.

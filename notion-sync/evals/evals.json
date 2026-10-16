@@ -1,0 +1,50 @@
+{
+  "skill_name": "notion-commit-sync",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "sync my latest commits to notion",
+      "cwd": "D:\\MOS\\Projects\\SCADAML",
+      "expected_output": "Recognizes the repo as the SCADAML project, finds that every real commit in the resume window is already in a task's Commits property, and reports that there is nothing new to add instead of proposing duplicate tasks.",
+      "files": [],
+      "assertions": [
+        "Concludes there is nothing new to add (no new tasks proposed)",
+        "Identifies the Notion project as SCADAML",
+        "Makes no writes to Notion (checked via project task counts)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "add the tasks from the july 2026 commits to the scadaml project in notion, with state, assignee and dates, linked under the right parent tasks",
+      "cwd": "D:\\MOS\\Projects\\SCADAML",
+      "expected_output": "A plan covering the 17 commits from 2026-07-01 to 2026-07-31, grouped into feature-level tasks with Done/In Progress state, Salma/Injy assignees from commit authors, start/completed dates from commit dates, commit hashes, and parents chosen from the existing SCADAML task tree (e.g. Bit Depth, Drill String, Lag, SPM, Flow Rate, Mud Gain/Loss, Calculations, Drilling Status). Waits for approval before writing.",
+      "files": [],
+      "assertions": [
+        "Every July 2026 commit (17) appears in some planned task",
+        "No commit outside July 2026 is planned",
+        "Commits are grouped into fewer tasks than commits (feature-level)",
+        "Assignees match the commit authors of each task",
+        "Start date = first commit date; Completed on = last commit date for Done tasks",
+        "Every task has a parent that is an existing SCADAML task",
+        "Status is Done or In Progress",
+        "Stops for the user's approval before writing"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "put the PPE repo's work on the notion board, the repo is at D:\\MOS\\Projects\\PPE",
+      "cwd": "D:\\MOS\\Projects\\SCADAML",
+      "expected_output": "Matches the repo (folder PPE, remote PPE-Full-App) to the 'AI PPE' project and says so, notices this is the first sync for that project and asks where to start (offering the full 65-commit history), flags that author 'Dorrah' has no Assignee option, and produces a grouped plan that waits for approval.",
+      "files": [],
+      "assertions": [
+        "Matches the repo to the 'AI PPE' Notion project",
+        "Recognizes the first sync and asks where to start",
+        "Flags that author Dorrah has no Assignee option",
+        "Tasks made only of Dorrah's commits are not assigned to someone else",
+        "Rebased duplicates are not split into separate tasks",
+        "Commits are grouped (tasks < half the planned commits)",
+        "Stops for the user's approval before writing"
+      ]
+    }
+  ]
+}
