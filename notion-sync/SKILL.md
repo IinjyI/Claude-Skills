@@ -1,6 +1,6 @@
 ---
 name: notion-commit-sync
-description: Turn a git repo's commit history into tasks in the Notion "Projects & Tasks" tracker. It creates tasks grouped by feature, each with state, assignee, start and completed dates, a commit list, the project link and a parent task. It also updates tasks an earlier sync created when new commits continue them, and skips commits already logged. Use whenever the user wants Notion, the task board or the tracker to reflect what was committed or pushed, even if they never say "sync". Examples: "sync my commits to notion", "add the tasks in the commit messages to the SCADAML project", "log this week's work in notion", "update notion with what Salma pushed", "backfill notion from the git history", "put the PPE repo's work on the board". Not for writing commit messages, changelogs or release notes that stay in the repo.
+description: 'Turn a git repo''s commit history into tasks in the Notion "Projects & Tasks" tracker: tasks grouped by feature, with state, assignee, start and completed dates, commits, project and parent task. It updates tasks an earlier sync created when new commits continue them, and skips commits already logged. For a folder with no git repo (documents, forms, offers), it reads that folder''s Claude Code session history instead. Use whenever the user wants Notion, the task board or the tracker to reflect what was committed, pushed or worked on, even if they never say "sync". Examples: "sync my commits to notion", "add the tasks in the commit messages to the SCADAML project", "log this week''s work in notion", "update notion with what Salma pushed", "backfill notion from the git history", "log what I did in the Recruits folder to notion". Not for writing commit messages, changelogs or release notes that stay in the repo.'
 ---
 
 # Commit log → Notion tasks
@@ -9,6 +9,8 @@ Commits are written for developers. The Notion tracker is read by the team and t
 
 Notion is shared, so everything goes through a plan the user approves before anything is written.
 
+A folder without a git repo has no commits, but if the user worked in it with Claude Code, its session history records what was done. Then each prompt the user typed, with everything Claude did until the next prompt, plays the part of a commit (see "No git repo: the Claude Code history").
+
 ## Known setup
 
 These are the ones in use so far. Fetch them to confirm; if a fetch fails, search Notion for "Projects & Tasks".
@@ -16,7 +18,7 @@ These are the ones in use so far. Fetch them to confirm; if a fetch fails, searc
 - Workspace "MIT". Page "Projects & Tasks" holds two databases:
   - **Projects** `collection://30f2e415-a2c4-8124-a1fa-000bc1d005e3` (title `Project name`). Unfiltered "Board" view: `view://30f2e415-a2c4-81ee-ac02-000cab4f9b58`.
   - **Tasks** `collection://30f2e415-a2c4-81f6-9d12-000b1d6b1a75` (title `Task name`; relations `Project`, `Parent-task`, `Sub-tasks`; text `Commits`). Unfiltered "All" view: `view://30f2e415-a2c4-8109-b4ee-000c3c5544ab`.
-- Repo → project matches confirmed so far: `SCADAML` → SCADAML. When you confirm a new match with the user, mention that it can be added here.
+- Repo → project matches confirmed so far: `SCADAML` → SCADAML; `HR-Microservice` → Odoo, under its HR task; folder `D:\MIT\Recruits` (no repo, Claude Code history) → MIT Project IV, under its "Tender and cost estimation" task. When you confirm a new match with the user, mention that it can be added here.
 - Repo-specific runtime paths. Commits touching only these are app state, not work. Pass them to the script as `--runtime-glob`:
   - SCADAML: `data/loggers/*`, `data/storage/*`
 
@@ -24,7 +26,9 @@ These are the ones in use so far. Fetch them to confirm; if a fetch fails, searc
 
 ### 1. Find the repo and its project
 
-Use the repo the user names, or the current directory. Read all projects from the Projects database (view mode, as in step 2) and match them against the repo's folder name and its `origin` remote name. Repo names and project names often differ (folder `PPE`, remote `PPE-Full-App`, project "AI PPE"). Pick the clear match and state it in the plan. If two projects fit, or none does, ask the user; don't guess, because a wrong project buries the tasks where nobody looks.
+Use the repo the user names, or the current directory. Check it with `git -C <folder> rev-parse --show-toplevel`. If that fails (no repo, or the folder no longer exists), or the user asks to log their Claude work, follow "No git repo: the Claude Code history" for step 3 and the task fields; everything else stays the same. Don't use the history for a folder that is a repo unless the user asks: its commits already record that work, and logging both would count it twice.
+
+Read all projects from the Projects database (view mode, as in step 2) and match them against the repo's folder name and its `origin` remote name. Repo names and project names often differ (folder `PPE`, remote `PPE-Full-App`, project "AI PPE"). Pick the clear match and state it in the plan. If two projects fit, or none does, ask the user; don't guess, because a wrong project buries the tasks where nobody looks.
 
 ### 2. Read what Notion already has
 
@@ -60,6 +64,45 @@ python <skill-dir>/scripts/collect_commits.py --repo <path> --synced "<all hashe
 - **Nothing new.** If no commit is `new`, say so plainly and stop. That is the expected result when the tracker is already up to date.
 
 Read the bodies and file lists, not just subjects. Terse subjects ("fix bug in stds count") only make sense next to their neighbours, and files touched tell you which module the work belongs to.
+
+### No git repo: the Claude Code history
+
+```bash
+python <skill-dir>/scripts/collect_sessions.py --dir <folder> --synced "<all keys from step 2>" [--since YYYY-MM-DD] [--until YYYY-MM-DD]
+```
+
+The script finds every session whose working folder is this folder or inside it, under `~/.claude/projects`. Each prompt the user typed is one **unit**, keyed `cc-` + 7 characters of its prompt id. The key goes in the `Commits` column like a hash, so step 2's list of logged items covers units too, and the window and first-sync rules work as for commits.
+
+For each unit it reports:
+- `prompt`: the request
+- `outcome`: Claude's last reply for it
+- `files_saved`: files in the folder last saved during it
+- `edits`: files Claude's edit tools touched
+- `deliverables`: pages, documents and artifacts it published
+- `commands`, `interrupted`, `session_title`
+
+`files_saved` catches work done through scripts. A file saved again later shows only under the later unit, so for older units the outcome says more than the file list.
+
+Units come back as `new`, `synced`, or `skip`:
+- `no-changes`: a question or a command that changed nothing.
+- `tracker-sync`: this sync itself.
+
+A `new` unit with `commands_only` ran commands but saved nothing in the folder. Read its outcome: a filled form or a built file saved elsewhere is work; looking around is not. Output Claude kept in its temporary scratch folder still counts when the outcome says it was delivered.
+
+Fill the task fields from the units:
+- **Grouping.** Short follow-ups belong to the unit they continue, so merge them into its task; a follow-up that only approves something ("yes") adds its key and nothing else. Examples: "continue", "complete the response", "yes", "make them word docx". The session title helps name the task.
+- **Status.** Done when the outcome says the work was finished. In Progress when the last unit ended interrupted, with an API error, or asking the user something before going on.
+- **Assignee.** The history is the user's own, so map `author.name` (their git name) or `author.os_user` to an Assignee option. If neither matches, ask.
+- **Dates.** Start date is the first unit's `date`; Completed on is the last unit's `end_date`.
+- **Tags.** Type tag by what was produced: New Feature for a new document, form or tool; Improvement for revisions.
+- **Page body.**
+
+  ```
+  **Claude Code sessions** (folder `<folder>`)
+  - `cc-1a2b3c4` · <mention-date start="YYYY-MM-DD"/> · <what was done, in a few words of your own>
+  ```
+
+Write each line from the outcome in your own words, never the prompt or command text. Transcripts hold whatever was pasted into the session: passwords, salaries, ID numbers, other people's documents. None of that belongs on a shared board, and a short description of the deliverable is what the team needs anyway. In the plan, say the source is the Claude Code history and list how many units were skipped and why.
 
 ### 4. Build the plan
 
@@ -133,3 +176,4 @@ Keep it short:
 - Logging a commit twice. The `Commits` column is the single source of truth for what is synced, so every hash you write must land there.
 - One task per commit by default. The tracker becomes unreadable, and the team stops opening it.
 - Inventing schema: new statuses, tags, assignee options or properties need the user's say-so.
+- Copying prompt text, commands or file contents from Claude Code transcripts into Notion.
