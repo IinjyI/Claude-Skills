@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<!--
+  Architecture diagram starting point.
+
+  Absolutely-positioned boxes over an SVG connector layer. Everything lives inside
+  #stage, which is what render_diagram.py screenshots, so page margins never appear.
+
+  Set dir="rtl" and lang for right-to-left documents; the browser shapes and orders the
+  text correctly, which is the reason for rendering diagrams this way at all.
+
+  Working notes:
+    - Set #stage width/height to the aspect ratio of the space in the document. When
+      replacing an image in an existing .docx, read <wp:extent cx cy> and use cx/cy.
+    - Boxes carry the local-language name and the tender's own English term, so the
+      diagram matches both the reader and their requirement list.
+    - Give every component box a type icon (camera, server, database, ...) from the
+      sprite in <head> -- <svg class="icon"><use href="#icon-server"/></svg> as the
+      first child of .box. A box of icon-less text takes a beat to parse; an icon lets
+      the reader sort field devices from processing from storage before reading a word.
+      See references/architecture-diagram.md for the full icon catalogue and how to
+      add one that isn't here yet.
+    - Components the bid adds beyond the client's own drawing go in .band, visually
+      separated, so it stays obvious what came from the client.
+    - Only draw an arrow where the relationship is real. A management link that appears
+      to point at storage rather than at the databases it manages is worse than none.
+-->
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0 }
+  body { background: #fff; font-family: 'FreeSerif', serif }
+
+  /* Palette -- match the other figures in the document so the set reads as one deck. */
+  :root {
+    --paper:  #FDFBF6;
+    --ink:    #3E3227;
+    --muted:  #7A6752;
+    --line:   #8A6D4A;
+    --fill:   #EFE6D8;
+    --fill2:  #E3D5BE;
+    --accent: #A05F22;
+  }
+
+  #stage { position: relative; width: 1720px; height: 1164px;
+           background: var(--paper); border: 1px solid #DCCFBB }
+  svg#wires { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1 }
+
+  .box { position: absolute; z-index: 2; border: 1.6px solid var(--line);
+         border-radius: 9px; background: var(--fill); padding: 8px 12px;
+         display: flex; flex-direction: column;
+         align-items: center; justify-content: center; text-align: center }
+  .box .ar { font-size: 19px; font-weight: bold; color: var(--ink); line-height: 1.45 }
+  .box .en { font-size: 16px; color: var(--muted); line-height: 1.4; direction: ltr }
+  .box .sm { font-size: 14.5px; color: var(--muted); line-height: 1.4 }
+
+  /* Type icon -- first child of a .box. currentColor picks up `color` below, so every
+     icon in the diagram inherits the palette without touching the sprite itself. */
+  .icon { width: 30px; height: 30px; color: var(--line); flex: none; margin-bottom: 3px }
+  .icon.accent { color: var(--accent) }
+
+  /* A role nested inside a server box. */
+  .node { width: 88%; margin-top: 5px; padding: 5px 10px; direction: ltr;
+          background: var(--fill2); border-radius: 7px;
+          font-size: 15.5px; color: var(--ink) }
+  .node .icon { width: 18px; height: 18px; display: inline-block; vertical-align: -4px;
+                margin: 0 5px 0 0 }
+
+  /* Annotation rather than component -- dashed to read as a label. */
+  .feat { background: #F6EFE3; border-style: dashed }
+
+  .title { position: absolute; z-index: 3; top: 26px; width: 100%; text-align: center;
+           font-size: 31px; font-weight: bold; color: var(--accent) }
+  .sub   { position: absolute; z-index: 3; top: 72px; width: 100%; text-align: center;
+           font-size: 17.5px; color: var(--muted) }
+  .rule  { position: absolute; z-index: 3; top: 108px; left: 80px; right: 80px;
+           border-top: 1.4px solid #D6C6AE }
+
+  .band    { position: absolute; z-index: 2; border: 1.4px dashed #B39A78;
+             border-radius: 9px; background: #FBF6EE }
+  .bandlbl { position: absolute; z-index: 3; font-size: 15px; color: var(--line) }
+</style></head>
+<body>
+
+<!--
+  Icon sprite -- one <symbol> per device type, referenced elsewhere via
+  <svg class="icon"><use href="#icon-NAME"/></svg>. Never rendered directly (display:none),
+  so it costs nothing in the layout and can sit anywhere in the document.
+
+  Every symbol shares one convention: viewBox 0 0 48 48, stroke-only line art,
+  stroke="currentColor" stroke-width="2.6" round caps/joins, filled dots only for small
+  status-light accents. Keeping every icon inside that convention is what makes a diagram
+  with a dozen device types read as one drawing instead of a clip-art collage. Add new
+  icons to this list rather than pulling in an external icon font or CDN -- the render
+  pipeline has to work with no network access, and a sprite defined once here is
+  reusable across every future diagram this skill builds.
+-->
+<svg style="display:none" aria-hidden="true">
+  <defs>
+    <g id="icon-defaults" fill="none" stroke="currentColor" stroke-width="2.6"
+       stroke-linecap="round" stroke-linejoin="round"></g>
+
+    <symbol id="icon-camera" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18 L9 11 Q9 8 12 8 L20 8" />
+        <rect x="4" y="18" width="24" height="14" rx="3.5"/>
+        <circle cx="33" cy="25" r="8.5"/>
+        <circle cx="33" cy="25" r="3"/>
+      </g>
+    </symbol>
+
+    <symbol id="icon-server" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="5" width="28" height="38" rx="2.5"/>
+        <line x1="10" y1="17" x2="38" y2="17"/>
+        <line x1="10" y1="29" x2="38" y2="29"/>
+      </g>
+      <circle cx="32.5" cy="11" r="1.7" fill="currentColor" stroke="none"/>
+      <circle cx="32.5" cy="23" r="1.7" fill="currentColor" stroke="none"/>
+      <circle cx="32.5" cy="35" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    <symbol id="icon-database" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="24" cy="11" rx="15" ry="5.5"/>
+        <path d="M9 11 V37 Q9 42.5 24 42.5 Q39 42.5 39 37 V11"/>
+        <path d="M9 24 Q9 29.5 24 29.5 Q39 29.5 39 24"/>
+      </g>
+    </symbol>
+
+    <symbol id="icon-storage" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="7" y="7" width="34" height="9" rx="2"/>
+        <rect x="7" y="19.5" width="34" height="9" rx="2"/>
+        <rect x="7" y="32" width="34" height="9" rx="2"/>
+      </g>
+      <circle cx="35" cy="11.5" r="1.6" fill="currentColor" stroke="none"/>
+      <circle cx="35" cy="24" r="1.6" fill="currentColor" stroke="none"/>
+      <circle cx="35" cy="36.5" r="1.6" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    <symbol id="icon-switch" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="13" width="38" height="18" rx="2.5"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <rect x="10" y="26" width="4" height="6" rx="1"/>
+        <rect x="17.3" y="26" width="4" height="6" rx="1"/>
+        <rect x="24.7" y="26" width="4" height="6" rx="1"/>
+        <rect x="32" y="26" width="4" height="6" rx="1"/>
+      </g>
+    </symbol>
+
+    <symbol id="icon-workstation" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="7" width="38" height="25" rx="2.5"/>
+        <line x1="24" y1="32" x2="24" y2="38"/>
+        <line x1="14" y1="41" x2="34" y2="41"/>
+      </g>
+    </symbol>
+
+    <symbol id="icon-plc" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="12" y="12" width="24" height="24" rx="2.5"/>
+        <line x1="17" y1="12" x2="17" y2="7"/>
+        <line x1="24" y1="12" x2="24" y2="7"/>
+        <line x1="31" y1="12" x2="31" y2="7"/>
+        <line x1="17" y1="36" x2="17" y2="41"/>
+        <line x1="24" y1="36" x2="24" y2="41"/>
+        <line x1="31" y1="36" x2="31" y2="41"/>
+        <line x1="12" y1="18" x2="7" y2="18"/>
+        <line x1="12" y1="30" x2="7" y2="30"/>
+        <line x1="36" y1="18" x2="41" y2="18"/>
+        <line x1="36" y1="30" x2="41" y2="30"/>
+      </g>
+    </symbol>
+
+    <symbol id="icon-alarm" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 30 V20 Q14 9 24 9 Q34 9 34 20 V30 Z"/>
+        <line x1="11" y1="30" x2="37" y2="30"/>
+        <line x1="24" y1="34" x2="24" y2="39"/>
+        <line x1="17" y1="39" x2="31" y2="39"/>
+        <line x1="24" y1="3" x2="24" y2="6.5"/>
+        <line x1="14.5" y1="6.5" x2="17" y2="9.5"/>
+        <line x1="33.5" y1="6.5" x2="31" y2="9.5"/>
+      </g>
+    </symbol>
+
+    <symbol id="icon-cloud" viewBox="0 0 48 48">
+      <path d="M14 34 Q7 34 7 27 Q7 21 13 20.3 Q14 12 23 12 Q31 12 33 19.5
+               Q40 20 40 27 Q40 34 33 34 Z"
+            fill="none" stroke="currentColor" stroke-width="2.6"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <symbol id="icon-integration" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"
+         transform="rotate(-40 24 24)">
+        <rect x="7" y="17.5" width="17" height="13" rx="6.5"/>
+        <rect x="24" y="17.5" width="17" height="13" rx="6.5"/>
+      </g>
+    </symbol>
+
+    <symbol id="icon-firewall" viewBox="0 0 48 48">
+      <path d="M24 5 L39 11 V23 Q39 36 24 43 Q9 36 9 23 V11 Z"
+            fill="none" stroke="currentColor" stroke-width="2.6"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <symbol id="icon-printer" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="16" width="30" height="16" rx="2.5"/>
+        <path d="M14 16 V8 h20 v8"/>
+        <rect x="14" y="30" width="20" height="11"/>
+      </g>
+    </symbol>
+
+    <symbol id="icon-generic" viewBox="0 0 48 48">
+      <rect x="9" y="9" width="30" height="30" rx="4" fill="none" stroke="currentColor"
+            stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="24" r="2.6" fill="currentColor" stroke="none"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="stage">
+
+  <div class="title">Proposed technical architecture</div>
+  <div class="sub">Matching the architecture required by the tender</div>
+  <div class="rule"></div>
+
+  <svg id="wires">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D4A"/>
+      </marker>
+    </defs>
+
+    <!-- Every endpoint below is computed from the box it touches, e.g. "workstations
+         bottom edge" = workstations.top (150) + workstations.height (88) = 238, not a
+         number nudged until it looked right. Keep that discipline when you change a
+         box's position or size -- every connector touching that box needs its endpoint
+         recomputed the same way, or it quietly stops touching the box at all. See
+         references/architecture-diagram.md, "Wire connectors from box geometry". -->
+
+    <!-- workstations bottom edge (y=150+88=238) -> Server 1 / Server 2 top edge (y=300) -->
+    <path d="M 700 238 L 460 300" stroke="#8A6D4A" stroke-width="2.4" fill="none"
+          marker-end="url(#ar)"/>
+    <path d="M 1020 238 L 1262 300" stroke="#8A6D4A" stroke-width="2.4" fill="none"
+          marker-end="url(#ar)"/>
+    <!-- Server 1 right edge (x=180+520=700) -> Server 2 left edge (x=1020); no
+         arrowhead, it is peer to peer, not a request/response relationship -->
+    <path d="M 700 400 L 1020 400" stroke="#7A5F3E" stroke-width="3" fill="none"/>
+    <!-- Server 1 / Server 2 bottom edge (y=300+208=508) -> Shared storage top edge (y=612) -->
+    <path d="M 500 508 L 760 612" stroke="#8A6D4A" stroke-width="2.4" fill="none"
+          marker-end="url(#ar)"/>
+    <path d="M 1220 508 L 960 612" stroke="#8A6D4A" stroke-width="2.4" fill="none"
+          marker-end="url(#ar)"/>
+    <!-- Shared storage bottom edge (y=612+118=730) -> Database / Archive top edge (y=806) -->
+    <path d="M 790 730 L 700 806" stroke="#8A6D4A" stroke-width="2.4" fill="none"
+          marker-end="url(#ar)"/>
+    <path d="M 930 730 L 1020 806" stroke="#8A6D4A" stroke-width="2.4" fill="none"
+          marker-end="url(#ar)"/>
+    <!-- dashed = management, not data. Server 3 top edge (y=560) -> Server 1 bottom
+         edge (y=300+208=508); points at the server it manages, not at storage below it -->
+    <path d="M 300 560 L 300 508" stroke="#8A6D4A" stroke-width="2.2" fill="none"
+          stroke-dasharray="7 5" marker-end="url(#ar)"/>
+  </svg>
+
+  <div class="box" style="left:560px; top:150px; width:600px; height:88px">
+    <svg class="icon"><use href="#icon-workstation"/></svg>
+    <div class="ar">Client workstations</div>
+    <div class="en">Browser only, no client installation</div>
+  </div>
+
+  <div class="box" style="left:180px; top:300px; width:520px; height:208px">
+    <svg class="icon"><use href="#icon-server"/></svg>
+    <div class="ar">Server 1</div>
+    <div class="node"><svg class="icon"><use href="#icon-generic"/></svg>Application Node 1</div>
+    <div class="node"><svg class="icon"><use href="#icon-database"/></svg>Database Node 1</div>
+    <div class="sm" style="margin-top:6px">Application and database roles on one server</div>
+  </div>
+
+  <div class="box" style="left:1020px; top:300px; width:520px; height:208px">
+    <svg class="icon"><use href="#icon-server"/></svg>
+    <div class="ar">Server 2</div>
+    <div class="node"><svg class="icon"><use href="#icon-generic"/></svg>Application Node 2</div>
+    <div class="node"><svg class="icon"><use href="#icon-database"/></svg>Database Node 2</div>
+    <div class="sm" style="margin-top:6px">Application and database roles on one server</div>
+  </div>
+
+  <div class="box feat" style="left:706px; top:340px; width:308px; height:126px">
+    <div class="ar">Two-node cluster</div>
+    <div class="en">Database cluster</div>
+    <div class="en">Operating system cluster</div>
+  </div>
+
+  <div class="box" style="left:640px; top:612px; width:440px; height:124px">
+    <svg class="icon"><use href="#icon-storage"/></svg>
+    <div class="ar">Shared storage</div>
+    <div class="en">Main Storage — dual controller</div>
+  </div>
+
+  <div class="box" style="left:430px; top:806px; width:360px; height:118px">
+    <svg class="icon"><use href="#icon-database"/></svg>
+    <div class="ar">Database</div>
+    <div class="en">Consolidated database</div>
+  </div>
+
+  <div class="box" style="left:930px; top:806px; width:360px; height:118px">
+    <svg class="icon"><use href="#icon-storage"/></svg>
+    <div class="ar">Archive file system</div>
+    <div class="en">File system for archiving</div>
+  </div>
+
+  <div class="box" style="left:120px; top:560px; width:360px; height:170px">
+    <svg class="icon"><use href="#icon-server"/></svg>
+    <div class="ar">Server 3</div>
+    <div class="en">Management and monitoring</div>
+    <div class="sm" style="margin-top:6px">Dedicated management server</div>
+  </div>
+
+  <div class="box feat" style="left:1330px; top:560px; width:300px; height:170px">
+    <div class="ar">System features</div>
+    <div class="en" style="margin-top:6px">Quote the tender's own annotation here,
+      word for word</div>
+  </div>
+
+  <!-- Additions beyond the client's drawing, kept visually separate. -->
+  <div class="band" style="left:100px; top:962px; width:1520px; height:160px"></div>
+  <div class="bandlbl" style="left:118px; top:974px">
+    Supporting components supplied under other clauses of the tender
+  </div>
+
+  <div class="box" style="left:130px; top:1006px; width:280px; height:100px">
+    <svg class="icon"><use href="#icon-storage"/></svg>
+    <div class="ar">Backup storage</div>
+    <div class="sm">External unit, per the backup clause</div>
+  </div>
+  <div class="box" style="left:432px; top:1006px; width:280px; height:100px">
+    <svg class="icon"><use href="#icon-generic"/></svg>
+    <div class="ar">Reporting tool</div>
+  </div>
+  <div class="box" style="left:734px; top:1006px; width:280px; height:100px">
+    <svg class="icon"><use href="#icon-integration"/></svg>
+    <div class="ar">Integration interfaces</div>
+    <div class="en">REST API</div>
+  </div>
+  <div class="box" style="left:1036px; top:1006px; width:280px; height:100px">
+    <svg class="icon"><use href="#icon-printer"/></svg>
+    <div class="ar">Printer</div>
+  </div>
+  <div class="box" style="left:1338px; top:1006px; width:280px; height:100px">
+    <svg class="icon"><use href="#icon-generic"/></svg>
+    <div class="ar">Scanners</div>
+  </div>
+
+</div>
+</body></html>
