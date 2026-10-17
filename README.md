@@ -1,0 +1,14 @@
+# Claude skills
+
+Skills written for Claude Code and the Claude app, one folder per skill.
+
+| Skill | What it does |
+|---|---|
+| [notion-sync](notion-sync/SKILL.md) | Turns a repo's commits, or a folder's Claude Code work, into tasks in the Notion "Projects & Tasks" tracker |
+| [user-manual](user-manual/SKILL.md) | Builds an illustrated end-user manual (Word and PDF) from the running app, with annotated screenshots, in Arabic, English or French |
+| [tender-response](tender-response/SKILL.md) | Builds a bid response from a tender: compliance checklist, technical offer, architecture diagram, priced cost model, vendor quotation pack and compliance audit |
+
+## Packaging
+
+A skill is uploaded as a `.skill` file built from its folder with skill-creator's `package_skill` script.
+Packages are build output and stay out of the repo (`packages/` is ignored).
