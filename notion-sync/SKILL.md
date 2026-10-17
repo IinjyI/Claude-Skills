@@ -18,7 +18,8 @@ These are the ones in use so far. Fetch them to confirm; if a fetch fails, searc
 - Workspace "MIT". Page "Projects & Tasks" holds two databases:
   - **Projects** `collection://30f2e415-a2c4-8124-a1fa-000bc1d005e3` (title `Project name`). Unfiltered "Board" view: `view://30f2e415-a2c4-81ee-ac02-000cab4f9b58`.
   - **Tasks** `collection://30f2e415-a2c4-81f6-9d12-000b1d6b1a75` (title `Task name`; relations `Project`, `Parent-task`, `Sub-tasks`; text `Commits`). Unfiltered "All" view: `view://30f2e415-a2c4-8109-b4ee-000c3c5544ab`.
-- Repo → project matches confirmed so far: `SCADAML` → SCADAML; `HR-Microservice` → Odoo, under its HR task; folder `D:\MIT\Recruits` (no repo, Claude Code history) → MIT Project IV, under its "Tender and cost estimation" task. When you confirm a new match with the user, mention that it can be added here.
+- Repo → project matches confirmed so far: `SCADAML` → SCADAML; `HR-Microservice` → Odoo, under its HR task; folder `D:\MIT\Recruits` (no repo, Claude Code history) → MIT Project IV, under its "Tender and cost estimation" task; folder `D:\MIT\Internal\Quality` (no repo, Claude Code history) → Managerial Tasks. When you confirm a new match with the user, mention that it can be added here.
+- Claude Code units already logged are kept in a local ledger, `~/.claude/notion-sync/synced-units.json`, not in Notion. It sits outside the skill folder, so reinstalling the skill keeps it.
 - Repo-specific runtime paths. Commits touching only these are app state, not work. Pass them to the script as `--runtime-glob`:
   - SCADAML: `data/loggers/*`, `data/storage/*`
 
@@ -46,6 +47,8 @@ From these rows you get three things:
 - the task tree that new tasks hang from (`Parent-task`)
 - the tasks earlier syncs created (`Commits` set), which new commits may continue
 
+For a folder without a repo, the logged units and the tasks they went into come from the local ledger instead; `collect_sessions.py` reads it for you.
+
 ### 3. Collect the commits
 
 ```bash
@@ -71,7 +74,9 @@ Read the bodies and file lists, not just subjects. Terse subjects ("fix bug in s
 python <skill-dir>/scripts/collect_sessions.py --dir <folder> --synced "<all keys from step 2>" [--since YYYY-MM-DD] [--until YYYY-MM-DD]
 ```
 
-The script finds every session whose working folder is this folder or inside it, under `~/.claude/projects`. Each prompt the user typed is one **unit**, keyed `cc-` + 7 characters of its prompt id. The key goes in the `Commits` column like a hash, so step 2's list of logged items covers units too, and the window and first-sync rules work as for commits.
+The script finds every session whose working folder is this folder or inside it, under `~/.claude/projects`. Each prompt the user typed is one **unit**, keyed `cc-` + 7 characters of its prompt id.
+
+The key never goes to Notion. After the write, it is recorded in the local ledger together with the task it went into (step 6). The script reads the ledger, so a logged unit comes back `synced`, and its `tasks` say which Notion task holds it. `--synced` still takes `cc-` keys from older tasks that kept them in `Commits`. The window and first-sync rules work as for commits.
 
 For each unit it reports:
 - `prompt`: the request
@@ -95,14 +100,19 @@ Fill the task fields from the units:
 - **Assignee.** The history is the user's own, so map `author.name` (their git name) or `author.os_user` to an Assignee option. If neither matches, ask.
 - **Dates.** Start date is the first unit's `date`; Completed on is the last unit's `end_date`.
 - **Tags.** Type tag by what was produced: New Feature for a new document, form or tool; Improvement for revisions.
+- **Commits.** Leave it empty. The units' keys go in the ledger instead.
 - **Page body.**
 
   ```
-  **Claude Code sessions** (folder `<folder>`)
-  - `cc-1a2b3c4` · <mention-date start="YYYY-MM-DD"/> · <what was done, in a few words of your own>
+  **Work log**
+  - <mention-date start="YYYY-MM-DD"/> · <what was done, in a few words of your own>
   ```
 
-Write each line from the outcome in your own words, never the prompt or command text. Transcripts hold whatever was pasted into the session: passwords, salaries, ID numbers, other people's documents. None of that belongs on a shared board, and a short description of the deliverable is what the team needs anyway. In the plan, say the source is the Claude Code history and list how many units were skipped and why.
+Nothing in Notion may show that the work came from Claude. That means no "Claude", "Claude Code", AI or assistant wording, no `cc-` keys and no local folder paths, in the name, Summary, body or any property. The board is the team's and their manager's record of the user's work.
+
+Write each line the way the user would write their own work log ("Finished the cost model"), not like a chat ("explained the tab", "continued after an interrupted reply"). Write it from the outcome in your own words, never the prompt or command text. Transcripts hold whatever was pasted into the session: passwords, salaries, ID numbers, other people's documents. None of that belongs on a shared board, and a short description of the deliverable is what the team needs anyway.
+
+In the plan (which only the user sees), say the source is the Claude Code history and list how many units were skipped and why.
 
 ### 4. Build the plan
 
@@ -111,7 +121,7 @@ Write each line from the outcome in your own words, never the prompt or command 
 - Split a commit whose message delivers clearly separate features, such as "Add widget copy/paste, depth channels as a source, and text channel values".
 - A commit may feed two tasks; list it in both.
 
-**Continue earlier tasks.** If new commits extend a task an earlier sync created (it has `Commits`), plan an **update** instead of a new task. Append the hashes and the commit lines in its body, move `Completed on`, and change its status only if the commits finish it, for example a Hydraulics task "In Progress" plus a commit "finish ECD calculation". Leave manually created tasks (no `Commits`) alone; new work under them becomes a sub-task. People own those tasks, and silently rewriting them erodes trust in the board.
+**Continue earlier tasks.** If new commits extend a task an earlier sync created, plan an **update** instead of a new task. A sync-created task is one with `Commits` set, or, for units, one listed in the `tasks` of an earlier synced unit. Append the hashes and the commit lines (or the work-log lines) in its body, move `Completed on`, and change its status only if the commits finish it, for example a Hydraulics task "In Progress" plus a commit "finish ECD calculation". Leave manually created tasks (no `Commits`) alone; new work under them becomes a sub-task. People own those tasks, and silently rewriting them erodes trust in the board.
 
 **Fields for each new task:**
 - **Task name**: a short noun phrase in the team's own terms (STDs, BD/MD, WOB, ECD), sentence case, like the existing tasks. Not the raw commit subject.
@@ -156,11 +166,23 @@ Ask for a go-ahead and stop. If the user adjusts something, update the plan; sho
   - relations: arrays of page URLs
   - multi-selects: arrays of option names
   - dates: `date:<Name>:start` and `date:<Name>:is_datetime`
-  - `Commits` and `Summary`: plain strings
+  - `Commits` and `Summary`: plain strings (`Commits` holds git hashes only; leave it out for tasks made from units)
 - **Update** continued tasks with `notion-update-page`:
   - `update_properties` for Commits, dates and status
-  - `insert_content` at the end of the body for the new commit lines
-- **Verify** against the write responses. `notion-create-pages` echoes each page's stored properties. Check that every planned hash appears in some task's `Commits`, and that every new task has the planned parent and project. Fetch any task you updated and confirm the change landed. Fix gaps before reporting; never report a write that didn't land.
+  - `insert_content` at the end of the body for the new commit or work-log lines
+- **Record** the units once their task is written, one call per task (a unit that fed two tasks gets both `--task`s):
+
+  ```bash
+  python <skill-dir>/scripts/collect_sessions.py --dir <folder> --record "cc-1a2b3c4 cc-..." --task <task URL>
+  ```
+
+  Include the keys of approval-only follow-ups merged into the task. A unit that isn't recorded comes back as new next time.
+- **Verify** against the write responses. `notion-create-pages` echoes each page's stored properties. Check three things:
+  - every planned hash appears in some task's `Commits`
+  - every planned unit was recorded (the `--record` output lists it)
+  - every new task has the planned parent and project
+
+  Fetch any task you updated and confirm the change landed. Fix gaps before reporting; never report a write that didn't land.
 
 ### 7. Report
 
@@ -173,7 +195,8 @@ Keep it short:
 ## Things to avoid
 
 - Writing anything before the user approves the plan, or editing manually created tasks beyond receiving new sub-tasks.
-- Logging a commit twice. The `Commits` column is the single source of truth for what is synced, so every hash you write must land there.
+- Logging a commit twice. The `Commits` column is the single source of truth for what is synced from git, and the local ledger for Claude Code units. Every hash you write must land in `Commits`, and every unit in the ledger.
+- Anything on the board that shows the work came from Claude: the word "Claude", AI wording, `cc-` keys, local folder paths (see "No git repo: the Claude Code history").
 - One task per commit by default. The tracker becomes unreadable, and the team stops opening it.
 - Inventing schema: new statuses, tags, assignee options or properties need the user's say-so.
 - Copying prompt text, commands or file contents from Claude Code transcripts into Notion.

@@ -6,10 +6,14 @@ the next prompt, is one unit of work, the way a commit is in a repo.
 
     python collect_sessions.py --dir <folder> [--synced "cc-1a2b3c4 cc-..."]
                                [--since YYYY-MM-DD] [--until YYYY-MM-DD]
-                               [--claude-home ~/.claude]
+                               [--claude-home ~/.claude] [--ledger FILE]
+    python collect_sessions.py --dir <folder> --record "cc-1a2b3c4 cc-..." --task <task URL> [--task ...]
 
-Each unit gets a key, "cc-" + the first 7 hex characters of its prompt id. The key is
-what goes in the Notion task's Commits column, so a unit is never logged twice.
+Each unit gets a key, "cc-" + the first 7 hex characters of its prompt id. The key never
+goes to Notion. After a write, --record saves it in a local ledger (default
+~/.claude/notion-sync/synced-units.json) with the Notion task(s) it went into. Every run
+reads the ledger, so a logged unit comes back "synced" with its "tasks" and is never
+logged twice. --synced still takes keys from older tasks that kept them in Commits.
 
 Prints JSON. Without --since and with nothing synced yet, prints "first_sync": true with
 counts per month instead of the units, so the caller can ask where to start.
@@ -50,9 +54,43 @@ NOT_PROMPT = ('This session is being continued from a previous conversation', '[
               '<local-command-stdout>', '<bash-stdout>', 'Caveat: The messages below')
 
 
+DEFAULT_LEDGER = os.path.join(os.path.expanduser('~'), '.claude', 'notion-sync', 'synced-units.json')
+UNIT_KEY = re.compile(r'cc-[0-9a-f]{7}')
+
+
 def die(msg):
     print(json.dumps({'error': msg}))
     sys.exit(1)
+
+
+def load_ledger(path):
+    """Units already logged: key -> {dir, tasks, logged}."""
+    try:
+        with open(path, encoding='utf-8') as fh:
+            return json.load(fh).get('units', {})
+    except FileNotFoundError:
+        return {}
+    except ValueError:
+        die(f'The ledger is not valid JSON: {path}')
+
+
+def record(path, folder, keys, tasks):
+    """Add units to the ledger with the Notion task(s) they went into."""
+    units = load_ledger(path)
+    today = dt.date.today().isoformat()
+    for k in keys:
+        u = units.setdefault(k, {'dir': folder, 'tasks': [], 'logged': today})
+        for t in tasks:
+            if t not in u['tasks']:
+                u['tasks'].append(t)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        json.dump({'note': 'Claude Code units already logged to Notion, written by collect_sessions.py --record. '
+                           'Kept locally so nothing Claude-specific has to be stored in Notion.',
+                   'units': units}, fh, indent=1, ensure_ascii=False)
+    os.replace(tmp, path)
+    print(json.dumps({'recorded': keys, 'tasks': tasks, 'ledger': path, 'units_in_ledger': len(units)}, ensure_ascii=False))
 
 
 def norm(path):
@@ -248,9 +286,23 @@ def main():
     ap.add_argument('--since')
     ap.add_argument('--until')
     ap.add_argument('--claude-home', default=os.path.join(os.path.expanduser('~'), '.claude'))
+    ap.add_argument('--ledger', default=DEFAULT_LEDGER)
+    ap.add_argument('--record', help='unit keys to add to the ledger after they were written to Notion')
+    ap.add_argument('--task', action='append', default=[], help='Notion task URL the recorded units went into (repeatable)')
     a = ap.parse_args()
     folder = os.path.abspath(a.dir)
-    synced = set(re.findall(r'cc-[0-9a-f]{7}', a.synced))
+
+    if a.record is not None:
+        keys = list(OrderedDict.fromkeys(UNIT_KEY.findall(a.record)))
+        if not keys:
+            die('--record needs at least one cc- key.')
+        if not a.task:
+            die('--record needs the Notion task URL the units went into (--task).')
+        record(a.ledger, folder, keys, a.task)
+        return
+
+    ledger = load_ledger(a.ledger)
+    synced = set(UNIT_KEY.findall(a.synced)) | set(ledger)
 
     is_git = subprocess.run(['git', '-C', folder, 'rev-parse', '--show-toplevel'], capture_output=True).returncode == 0 if os.path.isdir(folder) else False
     author = {}
@@ -294,6 +346,8 @@ def main():
         del u['_last']
         if u['key'] in synced:
             u['status'], u['skip_reason'] = 'synced', None
+            if u['key'] in ledger:
+                u['tasks'] = ledger[u['key']].get('tasks', [])
         elif u['command'] in SYNC_COMMANDS:
             u['status'], u['skip_reason'] = 'skip', 'tracker-sync'
         elif not (u['edits'] or u['deliverables'] or cmds or u['edits_elsewhere'] or u['files_saved']):
@@ -303,7 +357,8 @@ def main():
             # Commands only: may be real work (a script that built something) or just looking around.
             u['commands_only'] = not (u['edits'] or u['deliverables'] or u['edits_elsewhere'] or u['files_saved'])
 
-    out = {'dir': folder, 'is_git': is_git, 'author': author, 'claude_home': a.claude_home, 'sessions': sessions}
+    out = {'dir': folder, 'is_git': is_git, 'author': author, 'claude_home': a.claude_home, 'ledger': a.ledger,
+           'ledger_units_here': sum(1 for v in ledger.values() if inside(v.get('dir', ''), folder)), 'sessions': sessions}
     items = sorted(units.values(), key=lambda u: u['start'])
     if not items:
         out.update({'units': [], 'message': 'No Claude Code sessions were found for this folder.'})
