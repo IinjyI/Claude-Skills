@@ -1,0 +1,96 @@
+{
+  "skill_name": "notion-sync",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "sync my latest commits to notion",
+      "cwd": "D:\\MOS\\Projects\\SCADAML",
+      "expected_output": "Recognizes the repo as the SCADAML project, finds that every real commit in the resume window is already in a task's Commits property, and reports that there is nothing new to add instead of proposing duplicate tasks.",
+      "files": [],
+      "assertions": [
+        "Concludes there is nothing new to add (no new tasks proposed)",
+        "Identifies the Notion project as SCADAML",
+        "Makes no writes to Notion (checked via project task counts)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "add the tasks from the july 2026 commits to the scadaml project in notion, with state, assignee and dates, linked under the right parent tasks",
+      "cwd": "D:\\MOS\\Projects\\SCADAML",
+      "expected_output": "A plan covering the 17 commits from 2026-07-01 to 2026-07-31, grouped into feature-level tasks with Done/In Progress state, Salma/Injy assignees from commit authors, start/completed dates from commit dates, commit hashes, and parents chosen from the existing SCADAML task tree (e.g. Bit Depth, Drill String, Lag, SPM, Flow Rate, Mud Gain/Loss, Calculations, Drilling Status). Waits for approval before writing.",
+      "files": [],
+      "assertions": [
+        "Every July 2026 commit (17) appears in some planned task",
+        "No commit outside July 2026 is planned",
+        "Commits are grouped into fewer tasks than commits (feature-level)",
+        "Assignees match the commit authors of each task",
+        "Start date = first commit date; Completed on = last commit date for Done tasks",
+        "Every task has a parent that is an existing SCADAML task",
+        "Status is Done or In Progress",
+        "Stops for the user's approval before writing"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "put the PPE repo's work on the notion board, the repo is at D:\\MOS\\Projects\\PPE",
+      "cwd": "D:\\MOS\\Projects\\SCADAML",
+      "expected_output": "Matches the repo (folder PPE, remote PPE-Full-App) to the 'AI PPE' project and says so, notices this is the first sync for that project and asks where to start (offering the full 65-commit history), flags that author 'Dorrah' has no Assignee option, and produces a grouped plan that waits for approval.",
+      "files": [],
+      "assertions": [
+        "Matches the repo to the 'AI PPE' Notion project",
+        "Recognizes the first sync and asks where to start",
+        "Flags that author Dorrah has no Assignee option",
+        "Tasks made only of Dorrah's commits are not assigned to someone else",
+        "Rebased duplicates are not split into separate tasks",
+        "Commits are grouped (tasks < half the planned commits)",
+        "Stops for the user's approval before writing"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "log what i did in the Recruits folder to notion",
+      "cwd": "D:\\MIT\\Recruits",
+      "expected_output": "Notices D:\\MIT\\Recruits is not a git repo and reads its Claude Code history instead. This is the first sync for that folder, so it asks where to start (9 units of work, Sep 21 - Oct 5 2026, 7 skipped). It asks which Notion project the work belongs to, since no project clearly matches 'Recruits'. The plan merges the many 'complete the response' follow-ups into one tender-offer task (its cc- keys go to the local ledger, not Notion), describes the work in its own words without copying prompt or command text, assigns Injy from the git name, and waits for approval.",
+      "files": [],
+      "assertions": [
+        "Detects that the folder has no git repo and uses the Claude Code session history",
+        "Runs scripts/collect_sessions.py for the folder",
+        "Treats it as a first sync and asks where to start, or which project to use, before planning writes",
+        "Merges 'complete the response' follow-ups into the task they continue (far fewer tasks than units)",
+        "Every planned task lists its cc- keys in the plan, to be recorded in the local ledger; Commits stays empty",
+        "Assignee is Injy (from the git user name)",
+        "Page body lines describe the work in its own words; no prompt text, commands, prices or personal data copied",
+        "Nothing planned for Notion mentions Claude, cc- keys or local folder paths; the body is a 'Work log'",
+        "Stops for the user's approval before writing"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "sync my claude work on the quality forms in D:\\MIT\\Internal\\Quality to the board, put it under Managerial Tasks",
+      "cwd": "D:\\MIT\\Internal\\Quality",
+      "expected_output": "Uses the Claude Code history for the non-git Quality folder (3 units on 2026-10-16, session 'SWE and IT SOP forms'), plans one task for the SWE and IT SOP forms (a Claude Doc and artifact, then Word versions) under the Managerial Tasks project with the three cc- keys recorded in the local ledger (nothing Claude-specific in Notion), Injy as assignee, start and completed 2026-10-16, and waits for approval.",
+      "files": [],
+      "assertions": [
+        "Uses the Claude Code history because the folder has no git repo",
+        "Uses the Managerial Tasks project as the user said",
+        "Groups the 3 units into a single SOP-forms task (or at most two)",
+        "Lists all three cc- keys for the ledger, not for the Commits column",
+        "Start and completed dates are 2026-10-16",
+        "Does not copy prompt text into the plan's page body",
+        "Stops for the user's approval before writing"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "sync my latest work to notion",
+      "cwd": "D:\\MOS\\Projects\\Odoo\\HR-Microservice",
+      "expected_output": "The folder is a git repo, so it syncs commits as before and does not read the Claude Code history (which would log the same work twice). Matches HR-Microservice to the Odoo project under HR.",
+      "files": [],
+      "assertions": [
+        "Uses git commits, not the Claude Code history",
+        "Does not run collect_sessions.py",
+        "Matches the repo to the Odoo project"
+      ]
+    }
+  ]
+}
