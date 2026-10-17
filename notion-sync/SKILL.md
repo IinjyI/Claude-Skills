@@ -1,9 +1,9 @@
 ---
-name: notion-commit-sync
+name: notion-sync
 description: 'Turn a git repo''s commit history into tasks in the Notion "Projects & Tasks" tracker: tasks grouped by feature, with state, assignee, start and completed dates, commits, project and parent task. It updates tasks an earlier sync created when new commits continue them, and skips commits already logged. For a folder with no git repo (documents, forms, offers), it reads that folder''s Claude Code session history instead. Use whenever the user wants Notion, the task board or the tracker to reflect what was committed, pushed or worked on, even if they never say "sync". Examples: "sync my commits to notion", "add the tasks in the commit messages to the SCADAML project", "log this week''s work in notion", "update notion with what Salma pushed", "backfill notion from the git history", "log what I did in the Recruits folder to notion". Not for writing commit messages, changelogs or release notes that stay in the repo.'
 ---
 
-# Commit log → Notion tasks
+# Commits and Claude Code work → Notion tasks
 
 Commits are written for developers. The Notion tracker is read by the team and their manager to see what got done, by whom and when. The job is to translate one into the other: group commits into the pieces of work a person would name in a stand-up, put each one where it belongs in the existing task tree, and never log the same commit twice.
 

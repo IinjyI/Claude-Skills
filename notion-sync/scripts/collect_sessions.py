@@ -33,8 +33,8 @@ COMMAND_TOOLS = {'Bash', 'PowerShell'}
 # A tool that publishes or writes somewhere else (a page, a document, a ticket) is a deliverable.
 DELIVERABLE_NAME = re.compile(r'(create|update|batch|publish|write|send|upload|post|insert|append|delete|move|duplicate)', re.I)
 DELIVERABLE_TOOLS = {'Artifact'}
-# Keys of the sync itself: running the tracker sync is not work to log.
-SYNC_COMMANDS = {'/notion-commit-sync'}
+# The sync itself (and its old name, still in past sessions) is not work to log.
+SYNC_COMMANDS = {'/notion-sync', '/notion-commit-sync'}
 # Built-in commands that only manage the session. They don't start a new piece of work: what
 # Claude does after them (for example, carrying on after /compact) belongs to the request before.
 SESSION_COMMANDS = {
