@@ -161,7 +161,7 @@ Fill the task fields from the units:
 
   ```
   **Work log**
-  - <mention-date start="YYYY-MM-DD"/> · <what was done, in a few words of your own>
+  - <date start="YYYY-MM-DD" /> · <what was done, in a few words of your own>
   ```
 
 Nothing in Notion may show that the work came from Claude. That means no "Claude", "Claude Code", AI or assistant wording, no `cc-` keys and no local folder paths, in the name, Summary, body or any property. The board is the team's and their manager's record of the user's work.
@@ -194,7 +194,7 @@ In the plan (which only the user sees), say the source is the Claude Code histor
 
 ```
 **Commits** (branch `<ref>`)
-- `<short>` · <mention-date start="YYYY-MM-DD"/> · <commit subject, verbatim>
+- `<short>` · <date start="YYYY-MM-DD" /> · <commit subject, verbatim>
 ```
 
 Keep subjects verbatim, typos included; it's the record. For very long subjects, quote the relevant part with "…".
