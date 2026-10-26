@@ -8,6 +8,7 @@ the next prompt, is one unit of work, the way a commit is in a repo.
                                [--since YYYY-MM-DD] [--until YYYY-MM-DD]
                                [--claude-home ~/.claude] [--ledger FILE]
     python collect_sessions.py --session current|<session id> [--dir <folder>] [--since ...] [--until ...]
+    python collect_sessions.py --all-folders [--since YYYY-MM-DD] [--until YYYY-MM-DD]
     python collect_sessions.py --dir <folder> --record "cc-1a2b3c4 cc-..." --task <task URL> [--task ...]
 
 Each unit gets a key, "cc-" + the first 7 hex characters of its prompt id. The key never
@@ -24,6 +25,11 @@ session running now (the most recently written transcript), or give a session id
 first characters. Its work may span folders; --dir (default: the session's starting folder)
 only decides which saved files count as "files_saved". The whole session is returned unless
 --since/--until narrow it.
+
+--all-folders reads every session, whatever folder it ran in. Each unit then carries its own
+"folder", and "git_repo" when that folder is inside a git repo (whose commits may already
+record the same work). The window works as for one folder: --since/--until, or resume 14 days
+before the newest unit already logged, or "first_sync" when nothing is logged yet.
 
 The output holds prompt text, commands and file paths from the transcripts. It is for
 the caller to read and summarise; nothing in it should be copied into Notion verbatim.
@@ -187,6 +193,41 @@ def find_session(claude_home, which):
     return hits[0] if hits else None
 
 
+def all_session_files(claude_home, since=None):
+    """Every top-level session transcript, whatever its folder. With --since, transcripts last
+    written before that day can't hold work from it, so they are skipped unread."""
+    root = os.path.join(claude_home, 'projects')
+    if not os.path.isdir(root):
+        return []
+    cutoff = dt.datetime.fromisoformat(since).timestamp() - 86400 if since else None
+    found = []
+    for d in sorted(os.listdir(root)):
+        pdir = os.path.join(root, d)
+        if not os.path.isdir(pdir):
+            continue
+        for name in os.listdir(pdir):
+            path = os.path.join(pdir, name)
+            if name.endswith('.jsonl') and (cutoff is None or os.path.getmtime(path) >= cutoff):
+                found.append(path)
+    return found
+
+
+def git_root(folder):
+    if not folder or not os.path.isdir(folder):
+        return None
+    out = subprocess.run(['git', '-C', folder, 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
+    return out.stdout.strip() or None if out.returncode == 0 else None
+
+
+def walkable(folder):
+    """Worth scanning for saved files: not the home folder or a drive root, where a scan
+    would mostly find unrelated files."""
+    if not folder or not os.path.isdir(folder):
+        return False
+    f = norm(folder)
+    return f != norm(os.path.expanduser('~')) and os.path.dirname(f.rstrip('\\/')) != f.rstrip('\\/')
+
+
 def session_cwd(path):
     with open(path, encoding='utf-8', errors='replace') as fh:
         for i, line in enumerate(fh):
@@ -314,6 +355,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dir', help='folder whose sessions to read (default with --session: the session\'s own folder)')
     ap.add_argument('--session', help='only this session: "current" (the one running now) or a session id or its prefix')
+    ap.add_argument('--all-folders', action='store_true', help='every session, whatever folder it ran in')
     ap.add_argument('--synced', default='')
     ap.add_argument('--since')
     ap.add_argument('--until')
@@ -327,9 +369,12 @@ def main():
         session_path = find_session(a.claude_home, a.session)
         if not session_path:
             die(f'No Claude Code session "{a.session}" under {os.path.join(a.claude_home, "projects")}.')
-    if not a.dir and not session_path:
-        die('--dir is needed (or --session).')
-    folder = os.path.abspath(a.dir or session_cwd(session_path) or os.getcwd())
+    if not (a.dir or session_path or a.all_folders):
+        die('--dir is needed (or --session, or --all-folders).')
+    if a.all_folders and not session_path and not a.dir:
+        folder = None  # each unit is judged against its own session's folder
+    else:
+        folder = os.path.abspath(a.dir or session_cwd(session_path) or os.getcwd())
 
     if a.record is not None:
         keys = list(OrderedDict.fromkeys(UNIT_KEY.findall(a.record)))
@@ -343,7 +388,7 @@ def main():
     ledger = load_ledger(a.ledger)
     synced = set(UNIT_KEY.findall(a.synced)) | set(ledger)
 
-    is_git = subprocess.run(['git', '-C', folder, 'rev-parse', '--show-toplevel'], capture_output=True).returncode == 0 if os.path.isdir(folder) else False
+    is_git = git_root(folder) is not None if folder else None
     author = {}
     for key in ('name', 'email'):
         try:
@@ -353,26 +398,38 @@ def main():
         author[key] = v or None
     author['os_user'] = os.environ.get('USERNAME') or os.environ.get('USER')
 
-    files = [session_path] if session_path else session_files(a.claude_home, folder)
+    if session_path:
+        files = [session_path]
+    elif folder:
+        files = session_files(a.claude_home, folder)
+    else:
+        files = all_session_files(a.claude_home, a.since)
     units = OrderedDict()
     sessions = []
     for path in files:
-        found, title = read_units(path, folder)
+        home = folder or session_cwd(path) or ''  # the folder this session's work is judged against
+        found, title = read_units(path, home)
         if found:
-            sessions.append({'id': os.path.basename(path)[:8], 'title': title, 'prompts': len(found),
+            sessions.append({'id': os.path.basename(path)[:8], 'title': title, 'folder': home, 'prompts': len(found),
                              'first': local(found[0]['start']).date().isoformat(), 'last': local(found[-1]['_last']).date().isoformat()})
         for u in found:
+            u['folder'] = home
             units.setdefault(u['key'], u)  # a resumed session repeats earlier prompts
 
     # Files last saved while a prompt was being worked on: catches work done through commands
     # and scripts too. A file saved again later only shows under the later prompt.
-    files_by_time = saved_files(folder)
+    saved_cache, git_cache = {}, {}
     for u in units.values():
+        f = u['folder']
+        if f not in saved_cache:
+            saved_cache[f] = saved_files(f) if walkable(f) else []
+            git_cache[f] = git_root(f)
         lo = local(u['start']).timestamp()
         hi = local(u['_last']).timestamp() + 120
-        hits = sorted(rel for t, rel in files_by_time if lo <= t <= hi)
+        hits = sorted(rel for t, rel in saved_cache[f] if lo <= t <= hi)
         u['files_saved'] = hits[:15]
         u['files_saved_count'] = len(hits)
+        u['git_repo'] = git_cache[f]  # set when the session ran inside a repo: its commits may already record this work
 
     for u in units.values():
         u['date'] = local(u['start']).date().isoformat()
@@ -396,8 +453,9 @@ def main():
             # Commands only: may be real work (a script that built something) or just looking around.
             u['commands_only'] = not (u['edits'] or u['deliverables'] or u['edits_elsewhere'] or u['files_saved'])
 
-    out = {'dir': folder, 'is_git': is_git, 'author': author, 'claude_home': a.claude_home, 'ledger': a.ledger,
-           'ledger_units_here': sum(1 for v in ledger.values() if inside(v.get('dir', ''), folder)), 'sessions': sessions,
+    out = {'dir': folder or 'all folders', 'is_git': is_git, 'author': author, 'claude_home': a.claude_home, 'ledger': a.ledger,
+           'ledger_units_here': (sum(1 for v in ledger.values() if inside(v.get('dir') or '', folder)) if folder else len(ledger)),
+           'sessions': sessions,
            'session_only': os.path.basename(session_path)[:8] if session_path else None}
     items = sorted(units.values(), key=lambda u: u['start'])
     if not items:

@@ -48,13 +48,18 @@ Before reading or collecting anything, ask two questions. Put them in a single c
 |---|---|---|
 | **Commits** (only when the folder is a git repo; recommended there) | the repo's commits | step 3 |
 | **This session** | everything done in the current Claude Code conversation, whatever folders it touched | `collect_sessions.py --session current` |
-| **All recent sessions** | every session in this folder, picking up after the last sync | `collect_sessions.py --dir <folder>` |
-| **A day range** | this folder's sessions between two dates | `collect_sessions.py --dir <folder> --since … --until …` |
+| **All recent sessions** | every session in **all folders**, picking up after the last sync | `collect_sessions.py --all-folders` |
+| **A day range** | every session in **all folders** between two dates | `collect_sessions.py --all-folders --since … --until …` |
 
 - Recommend **Commits** in a repo. Outside a repo, recommend **All recent sessions**.
 - For a day range, ask for the dates if the answer didn't include them. The user can type them with the answer (for example "20–26 Oct").
-- Skip this question when the request already says where the work is ("my latest commits", "from this session", "since Monday", "the Recruits folder's work in July").
+- Skip this question when the request already says where the work is ("my latest commits", "from this session", "since Monday"). A request that names one folder ("the Recruits folder's work in July") reads only that folder: `collect_sessions.py --dir <folder>`, with `--since`/`--until` for a period.
 - In a repo, a session choice replaces the commits for this run; never use both, or the same work counts twice. If the same work is already in Notion through its commits, say so in the plan.
+
+**Sessions from all folders.** Each unit carries its `folder`, and `git_repo` when that folder is inside a repo.
+- **Folders.** List the folders found, with how many new units each has, at the top of the plan. Let the user drop any that aren't work for the tracker (a personal site, a scratch folder).
+- **Units in a git repo.** Their commits are the record there. For Notion, leave out a repo's units when that repo's commits from the same days are already in a task's `Commits`. Check with `collect_commits.py --repo <git_repo> --synced … --since … --until …`, and say in the plan which repos were left out and why. If the commits aren't in Notion yet, offer to sync that repo from its commits instead. Discord keeps these units: a daily report covers everything done that day.
+- **Projects.** Match each folder to its project as in step 1. Ask about the ones that match none, all together in the plan.
 
 Then follow the parts that apply:
 
@@ -74,7 +79,7 @@ For **both**:
 
 Use the repo the user names, or the current directory. Check it with `git -C <folder> rev-parse --show-toplevel`; do this before asking step 0's questions, since it decides whether **Commits** is offered. If that fails (no repo, or the folder no longer exists), or the user chose a session source in step 0, follow "No git repo: the Claude Code history" for step 3 and the task fields; everything else stays the same. Don't use the history for a folder that is a repo unless the user chose it: its commits already record that work, and logging both would count it twice.
 
-With **This session**, the work may span several folders and projects. Match each piece to its project, and ask when a piece fits none.
+With **This session**, **All recent sessions** or **A day range**, the work may span several folders and projects. Match each piece to its project, and ask when a piece fits none.
 
 Read all projects from the Projects database (view mode, as in step 2) and match them against the repo's folder name and its `origin` remote name. Repo names and project names often differ (folder `PPE`, remote `PPE-Full-App`, project "AI PPE"). Pick the clear match and state it in the plan. If two projects fit, or none does, ask the user; don't guess, because a wrong project buries the tasks where nobody looks.
 
@@ -120,9 +125,10 @@ Read the bodies and file lists, not just subjects. Terse subjects ("fix bug in s
 ```bash
 python <skill-dir>/scripts/collect_sessions.py --dir <folder> --synced "<all keys from step 2>" [--since YYYY-MM-DD] [--until YYYY-MM-DD]
 python <skill-dir>/scripts/collect_sessions.py --session current --synced "<all keys from step 2>"
+python <skill-dir>/scripts/collect_sessions.py --all-folders --synced "<all keys from step 2>" [--since YYYY-MM-DD] [--until YYYY-MM-DD]
 ```
 
-With `--dir`, the script finds every session whose working folder is this folder or inside it, under `~/.claude/projects`. With `--session current`, it reads only the conversation running now, and returns all of it unless `--since`/`--until` narrow it. `session_only` names the session, so say which one in the plan. Each prompt the user typed is one **unit**, keyed `cc-` + 7 characters of its prompt id.
+With `--dir`, the script finds every session whose working folder is this folder or inside it, under `~/.claude/projects`. With `--all-folders`, it reads every session, whatever its folder. With `--session current`, it reads only the conversation running now, and returns all of it unless `--since`/`--until` narrow it. `session_only` names the session, so say which one in the plan. Each prompt the user typed is one **unit**, keyed `cc-` + 7 characters of its prompt id.
 
 In the current session, the sync's own prompt is skipped as `tracker-sync`. Prompts that only talked about the work ("you add it", pasted IDs) come back `no-changes`.
 
@@ -227,6 +233,8 @@ Ask for a go-ahead and stop. If the user adjusts something, update the plan; sho
   ```bash
   python <skill-dir>/scripts/collect_sessions.py --dir <folder> --record "cc-1a2b3c4 cc-..." --task <task URL>
   ```
+
+  Pass the units' own `folder` as `--dir` (with sessions from all folders, record each folder's units separately).
 
   Include the keys of approval-only follow-ups merged into the task. A unit that isn't recorded comes back as new next time.
 - **Verify** against the write responses. `notion-create-pages` echoes each page's stored properties. Check three things:

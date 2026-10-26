@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-Offers this session, all recent sessions and a day range as the sources of the work
+Offers this session, all recent sessions (all folders) and a day range (all folders) as the sources of the work
