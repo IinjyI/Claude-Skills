@@ -7,6 +7,7 @@ the next prompt, is one unit of work, the way a commit is in a repo.
     python collect_sessions.py --dir <folder> [--synced "cc-1a2b3c4 cc-..."]
                                [--since YYYY-MM-DD] [--until YYYY-MM-DD]
                                [--claude-home ~/.claude] [--ledger FILE]
+    python collect_sessions.py --session current|<session id> [--dir <folder>] [--since ...] [--until ...]
     python collect_sessions.py --dir <folder> --record "cc-1a2b3c4 cc-..." --task <task URL> [--task ...]
 
 Each unit gets a key, "cc-" + the first 7 hex characters of its prompt id. The key never
@@ -17,6 +18,12 @@ logged twice. --synced still takes keys from older tasks that kept them in Commi
 
 Prints JSON. Without --since and with nothing synced yet, prints "first_sync": true with
 counts per month instead of the units, so the caller can ask where to start.
+
+--session reads one transcript instead of every session in the folder: "current" is the
+session running now (the most recently written transcript), or give a session id or its
+first characters. Its work may span folders; --dir (default: the session's starting folder)
+only decides which saved files count as "files_saved". The whole session is returned unless
+--since/--until narrow it.
 
 The output holds prompt text, commands and file paths from the transcripts. It is for
 the caller to read and summarise; nothing in it should be copied into Notion verbatim.
@@ -167,6 +174,30 @@ def session_files(claude_home, folder):
     return found
 
 
+def find_session(claude_home, which):
+    """One transcript: 'current' is the one being written right now (the newest), else an id or its prefix."""
+    root = os.path.join(claude_home, 'projects')
+    paths = [os.path.join(dp, n) for dp, _, names in os.walk(root) for n in names
+             if n.endswith('.jsonl') and 'subagents' not in dp.lower()]
+    if which == 'current':
+        return max(paths, key=os.path.getmtime) if paths else None
+    hits = [p for p in paths if os.path.basename(p).startswith(which)]
+    if len(hits) > 1:
+        die(f'Session id "{which}" matches {len(hits)} transcripts; give more of it.')
+    return hits[0] if hits else None
+
+
+def session_cwd(path):
+    with open(path, encoding='utf-8', errors='replace') as fh:
+        for i, line in enumerate(fh):
+            if i > 400:
+                break
+            m = re.search(r'"cwd":"((?:[^"\\]|\\.)*)"', line)
+            if m:
+                return json.loads(f'"{m.group(1)}"')
+    return None
+
+
 def read_units(path, folder):
     """The prompts in one transcript, each with what was done for it."""
     units = []
@@ -281,7 +312,8 @@ def saved_files(folder, limit=50000):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dir', required=True)
+    ap.add_argument('--dir', help='folder whose sessions to read (default with --session: the session\'s own folder)')
+    ap.add_argument('--session', help='only this session: "current" (the one running now) or a session id or its prefix')
     ap.add_argument('--synced', default='')
     ap.add_argument('--since')
     ap.add_argument('--until')
@@ -290,7 +322,14 @@ def main():
     ap.add_argument('--record', help='unit keys to add to the ledger after they were written to Notion')
     ap.add_argument('--task', action='append', default=[], help='Notion task URL the recorded units went into (repeatable)')
     a = ap.parse_args()
-    folder = os.path.abspath(a.dir)
+    session_path = None
+    if a.session:
+        session_path = find_session(a.claude_home, a.session)
+        if not session_path:
+            die(f'No Claude Code session "{a.session}" under {os.path.join(a.claude_home, "projects")}.')
+    if not a.dir and not session_path:
+        die('--dir is needed (or --session).')
+    folder = os.path.abspath(a.dir or session_cwd(session_path) or os.getcwd())
 
     if a.record is not None:
         keys = list(OrderedDict.fromkeys(UNIT_KEY.findall(a.record)))
@@ -314,7 +353,7 @@ def main():
         author[key] = v or None
     author['os_user'] = os.environ.get('USERNAME') or os.environ.get('USER')
 
-    files = session_files(a.claude_home, folder)
+    files = [session_path] if session_path else session_files(a.claude_home, folder)
     units = OrderedDict()
     sessions = []
     for path in files:
@@ -358,7 +397,8 @@ def main():
             u['commands_only'] = not (u['edits'] or u['deliverables'] or u['edits_elsewhere'] or u['files_saved'])
 
     out = {'dir': folder, 'is_git': is_git, 'author': author, 'claude_home': a.claude_home, 'ledger': a.ledger,
-           'ledger_units_here': sum(1 for v in ledger.values() if inside(v.get('dir', ''), folder)), 'sessions': sessions}
+           'ledger_units_here': sum(1 for v in ledger.values() if inside(v.get('dir', ''), folder)), 'sessions': sessions,
+           'session_only': os.path.basename(session_path)[:8] if session_path else None}
     items = sorted(units.values(), key=lambda u: u['start'])
     if not items:
         out.update({'units': [], 'message': 'No Claude Code sessions were found for this folder.'})
@@ -366,6 +406,9 @@ def main():
         return
 
     since, until, reason = a.since, a.until, 'explicit --since' if a.since else None
+    if session_path and not since:
+        # One session asked for by name: all of it, whatever is already synced (statuses still say so).
+        since, reason = items[0]['date'], f'the whole session {os.path.basename(session_path)[:8]}'
     if not since:
         done = [u for u in items if u['status'] == 'synced']
         if not done:

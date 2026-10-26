@@ -18,6 +18,12 @@ python <skill-dir>/scripts/discord_reports.py reports --env-file <env> --channel
 
 ## D2. The window
 
+- **By source** (step 0):
+  - **This session**: the days the session covers.
+  - **A day range**: those days.
+  - **Commits** and **All recent sessions**: the default window below.
+
+  Whichever it is, skip the days that already have a report.
 - **Default window.** From the day after the newest reported date, up to today.
 - **Long gap or nothing to anchor on.** If the newest report is more than 14 days old, or there is none in the last 60 days, ask where to start, as for a first sync. Offer the day after their last report (with how many days in between have work) and a recent cut-off such as the start of this week. A backlog of weeks posted in one go floods the channel, so let the user choose.
 - **A named period.** When the user names one ("this week", "since the 20th"), use it, but skip the days in it that already have a report and say which.

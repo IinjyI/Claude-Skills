@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: asks-work-source-outside-repo
+expected_outcome: |
+  Checks that D:\MIT\Internal\Quality is not a git repo, then asks both step-0 questions together before collecting
+  anything: where to sync (Notion, Discord or both, with both recommended since the request named neither) and where
+  the work comes from (this session, all recent sessions, or a day range, with all recent sessions recommended).
+  Commits is not offered, because the folder has no repo. Nothing is written to Notion or posted to Discord.

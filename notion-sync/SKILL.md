@@ -1,6 +1,6 @@
 ---
 name: notion-sync
-description: 'Turn a git repo''s commits into tasks in the Notion "Projects & Tasks" tracker, into daily progress reports in the user''s #daily-progress Discord channel, or both; it asks which first. Notion: tasks grouped by feature with state, assignee, dates, commits, project and parent task, continuing earlier tasks and skipping logged commits. Discord: one report per day in the user''s own format, posted by the Reporting-Bot, never twice for a day. For a folder with no git repo, it reads that folder''s Claude Code session history instead. Use whenever the user wants Notion, the task board or their Discord daily report to reflect what was committed or worked on, even if they never say "sync". Examples: "sync my commits to notion", "post my daily progress to discord", "write my daily report from today''s commits", "log this week''s work in notion and discord", "update notion with what Salma pushed", "log what I did in the Recruits folder". Not for commit messages, changelogs or release notes.'
+description: 'Turn a git repo''s commits into tasks in the Notion "Projects & Tasks" tracker, into daily progress reports in the user''s #daily-progress Discord channel, or both; it asks which first. Notion: tasks grouped by feature with state, assignee, dates, commits, project and parent task, continuing earlier tasks and skipping logged commits. Discord: one report per day in the user''s own format, posted by the Reporting-Bot, never twice for a day. For a folder with no git repo, it reads that folder''s Claude Code session history instead. Use whenever the user wants Notion, the task board or their Discord daily report to reflect what was committed or worked on, even if they never say "sync". Examples: "sync my commits to notion", "post my daily progress to discord", "write my daily report from today''s commits", "log this week''s work in notion and discord", "update notion with what Salma pushed", "log what I did in the Recruits folder", "log this session''s work". Not for commit messages, changelogs or release notes.'
 ---
 
 # Commits and Claude Code work → Notion tasks and Discord daily reports
@@ -33,13 +33,28 @@ These are the ones in use so far. Fetch them to confirm; if a fetch fails, searc
 
 ## Workflow
 
-### 0. Ask where to sync
+### 0. Ask where to sync, and where the work comes from
 
-Before reading or collecting anything, ask the user where this run should go: **Notion**, **Discord**, or **both**.
-- Use the question tool if there is one.
+Before reading or collecting anything, ask two questions. Put them in a single call of the question tool if there is one, so the user is interrupted once.
+
+**Where to sync: Notion, Discord, or both.**
 - List first, as the recommendation, the destination their request named (both, if it named both or neither).
 - Ask even when the request names one. The same work usually belongs in both places, and the user decides per run.
-- Skip the question only when the user has already answered it explicitly for this run ("both, no need to ask", "just Discord, don't ask", or an answer to this question earlier in the conversation).
+- Skip this question only when the user has already answered it explicitly for this run ("both, no need to ask", "just Discord, don't ask", or an answer to this question earlier in the conversation).
+
+**Where the work comes from.**
+
+| Choice | What is read | How |
+|---|---|---|
+| **Commits** (only when the folder is a git repo; recommended there) | the repo's commits | step 3 |
+| **This session** | everything done in the current Claude Code conversation, whatever folders it touched | `collect_sessions.py --session current` |
+| **All recent sessions** | every session in this folder, picking up after the last sync | `collect_sessions.py --dir <folder>` |
+| **A day range** | this folder's sessions between two dates | `collect_sessions.py --dir <folder> --since … --until …` |
+
+- Recommend **Commits** in a repo. Outside a repo, recommend **All recent sessions**.
+- For a day range, ask for the dates if the answer didn't include them. The user can type them with the answer (for example "20–26 Oct").
+- Skip this question when the request already says where the work is ("my latest commits", "from this session", "since Monday", "the Recruits folder's work in July").
+- In a repo, a session choice replaces the commits for this run; never use both, or the same work counts twice. If the same work is already in Notion through its commits, say so in the plan.
 
 Then follow the parts that apply:
 
@@ -57,7 +72,9 @@ For **both**:
 
 ### 1. Find the repo and its project
 
-Use the repo the user names, or the current directory. Check it with `git -C <folder> rev-parse --show-toplevel`. If that fails (no repo, or the folder no longer exists), or the user asks to log their Claude work, follow "No git repo: the Claude Code history" for step 3 and the task fields; everything else stays the same. Don't use the history for a folder that is a repo unless the user asks: its commits already record that work, and logging both would count it twice.
+Use the repo the user names, or the current directory. Check it with `git -C <folder> rev-parse --show-toplevel`; do this before asking step 0's questions, since it decides whether **Commits** is offered. If that fails (no repo, or the folder no longer exists), or the user chose a session source in step 0, follow "No git repo: the Claude Code history" for step 3 and the task fields; everything else stays the same. Don't use the history for a folder that is a repo unless the user chose it: its commits already record that work, and logging both would count it twice.
+
+With **This session**, the work may span several folders and projects. Match each piece to its project, and ask when a piece fits none.
 
 Read all projects from the Projects database (view mode, as in step 2) and match them against the repo's folder name and its `origin` remote name. Repo names and project names often differ (folder `PPE`, remote `PPE-Full-App`, project "AI PPE"). Pick the clear match and state it in the plan. If two projects fit, or none does, ask the user; don't guess, because a wrong project buries the tasks where nobody looks.
 
@@ -102,9 +119,12 @@ Read the bodies and file lists, not just subjects. Terse subjects ("fix bug in s
 
 ```bash
 python <skill-dir>/scripts/collect_sessions.py --dir <folder> --synced "<all keys from step 2>" [--since YYYY-MM-DD] [--until YYYY-MM-DD]
+python <skill-dir>/scripts/collect_sessions.py --session current --synced "<all keys from step 2>"
 ```
 
-The script finds every session whose working folder is this folder or inside it, under `~/.claude/projects`. Each prompt the user typed is one **unit**, keyed `cc-` + 7 characters of its prompt id.
+With `--dir`, the script finds every session whose working folder is this folder or inside it, under `~/.claude/projects`. With `--session current`, it reads only the conversation running now, and returns all of it unless `--since`/`--until` narrow it. `session_only` names the session, so say which one in the plan. Each prompt the user typed is one **unit**, keyed `cc-` + 7 characters of its prompt id.
+
+In the current session, the sync's own prompt is skipped as `tracker-sync`. Prompts that only talked about the work ("you add it", pasted IDs) come back `no-changes`.
 
 The key never goes to Notion. After the write, it is recorded in the local ledger together with the task it went into (step 6). The script reads the ledger, so a logged unit comes back `synced`, and its `tasks` say which Notion task holds it. `--synced` still takes `cc-` keys from older tasks that kept them in `Commits`. The window and first-sync rules work as for commits.
 
@@ -227,7 +247,7 @@ Keep it short:
 
 ## Things to avoid
 
-- Starting before the user has chosen Notion, Discord or both.
+- Starting before the user has chosen Notion, Discord or both, and where the work comes from.
 - Writing or posting anything before the user approves the plan, or editing manually created tasks beyond receiving new sub-tasks.
 - Posting a second report for a day that already has one in the channel, or posting teammates' work in the user's channel.
 - Logging a commit twice. The `Commits` column is the single source of truth for what is synced from git, and the local ledger for Claude Code units. Every hash you write must land in `Commits`, and every unit in the ledger.
