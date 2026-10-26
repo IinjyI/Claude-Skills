@@ -4,7 +4,7 @@ Skills written for Claude Code and the Claude app, one folder per skill.
 
 | Skill | What it does |
 |---|---|
-| [notion-sync](notion-sync/SKILL.md) | Turns a repo's commits, or a folder's Claude Code work, into tasks in the Notion "Projects & Tasks" tracker |
+| [notion-sync](notion-sync/SKILL.md) | Turns a repo's commits, or a folder's Claude Code work, into tasks in the Notion "Projects & Tasks" tracker and/or daily progress reports in the user's Discord channel (asks which first) |
 | [user-manual](user-manual/SKILL.md) | Builds an illustrated end-user manual (Word and PDF) from the running app, with annotated screenshots, in Arabic, English or French |
 | [tender-response](tender-response/SKILL.md) | Builds a bid response from a tender: compliance checklist, technical offer, architecture diagram, priced cost model, vendor quotation pack and compliance audit |
 

@@ -1,13 +1,17 @@
 ---
 name: notion-sync
-description: 'Turn a git repo''s commit history into tasks in the Notion "Projects & Tasks" tracker: tasks grouped by feature, with state, assignee, start and completed dates, commits, project and parent task. It updates tasks an earlier sync created when new commits continue them, and skips commits already logged. For a folder with no git repo (documents, forms, offers), it reads that folder''s Claude Code session history instead. Use whenever the user wants Notion, the task board or the tracker to reflect what was committed, pushed or worked on, even if they never say "sync". Examples: "sync my commits to notion", "add the tasks in the commit messages to the SCADAML project", "log this week''s work in notion", "update notion with what Salma pushed", "backfill notion from the git history", "log what I did in the Recruits folder to notion". Not for writing commit messages, changelogs or release notes that stay in the repo.'
+description: 'Turn a git repo''s commits into tasks in the Notion "Projects & Tasks" tracker, into daily progress reports in the user''s #daily-progress Discord channel, or both; it asks which first. Notion: tasks grouped by feature with state, assignee, dates, commits, project and parent task, continuing earlier tasks and skipping logged commits. Discord: one report per day in the user''s own format, posted by the Reporting-Bot, never twice for a day. For a folder with no git repo, it reads that folder''s Claude Code session history instead. Use whenever the user wants Notion, the task board or their Discord daily report to reflect what was committed or worked on, even if they never say "sync". Examples: "sync my commits to notion", "post my daily progress to discord", "write my daily report from today''s commits", "log this week''s work in notion and discord", "update notion with what Salma pushed", "log what I did in the Recruits folder". Not for commit messages, changelogs or release notes.'
 ---
 
-# Commits and Claude Code work → Notion tasks
+# Commits and Claude Code work → Notion tasks and Discord daily reports
 
-Commits are written for developers. The Notion tracker is read by the team and their manager to see what got done, by whom and when. The job is to translate one into the other: group commits into the pieces of work a person would name in a stand-up, put each one where it belongs in the existing task tree, and never log the same commit twice.
+Commits are written for developers. The Notion tracker and the Discord daily-progress channels are read by the team and their manager to see what got done, by whom and when. The job is to translate one into the other: group commits into the pieces of work a person would name in a stand-up, and record each piece once.
 
-Notion is shared, so everything goes through a plan the user approves before anything is written.
+The same work goes to two places, each in its own shape:
+- **Notion**: tasks in the "Projects & Tasks" tracker, placed in the project's task tree.
+- **Discord**: the user's daily progress report, one message per day in their `#daily-progress-<name>` channel. See `references/discord.md`.
+
+Both are shared, so everything goes through a plan the user approves before anything is written or posted.
 
 A folder without a git repo has no commits, but if the user worked in it with Claude Code, its session history records what was done. Then each prompt the user typed, with everything Claude did until the next prompt, plays the part of a commit (see "No git repo: the Claude Code history").
 
@@ -22,8 +26,34 @@ These are the ones in use so far. Fetch them to confirm; if a fetch fails, searc
 - Claude Code units already logged are kept in a local ledger, `~/.claude/notion-sync/synced-units.json`, not in Notion. It sits outside the skill folder, so reinstalling the skill keeps it.
 - Repo-specific runtime paths. Commits touching only these are app state, not work. Pass them to the script as `--runtime-glob`:
   - SCADAML: `data/loggers/*`, `data/storage/*`
+- Discord: MIT's server, where each member has a `#daily-progress-<first name>` channel (`daily-progress-injy`, `-salma`, `-ziad`).
+  - The user's Notion, git and Discord accounts belong to the same person under the same email, so the user's reports go in the channel named after their first name.
+  - Posting goes through the Reporting-Bot. Its token and server ID are in `D:\MIT\Internal\Automation\.env`; pass that as `--env-file`.
+  - If the file is missing, ask where it is. Never ask the user to paste the token into the chat.
 
 ## Workflow
+
+### 0. Ask where to sync
+
+Before reading or collecting anything, ask the user where this run should go: **Notion**, **Discord**, or **both**.
+- Use the question tool if there is one.
+- List first, as the recommendation, the destination their request named (both, if it named both or neither).
+- Ask even when the request names one. The same work usually belongs in both places, and the user decides per run.
+- Skip the question only when the user has already answered it explicitly for this run ("both, no need to ask", "just Discord, don't ask", or an answer to this question earlier in the conversation).
+
+Then follow the parts that apply:
+
+| Step | Notion | Discord |
+|---|---|---|
+| 1. Find the repo and its project | yes | yes (the project gives each line its context) |
+| 2. Read what Notion already has | yes | skip |
+| 3. Collect the commits or Claude Code units | yes | yes, with the window and author filter in `references/discord.md` |
+| 4–6. Plan, approve, write | Notion tasks | daily reports, per `references/discord.md` |
+
+For **both**:
+- Collect once and build both plans from the same commits or units.
+- Show them together for a single approval.
+- Write Notion first, then post to Discord, so a Notion failure doesn't leave the channel ahead of the tracker.
 
 ### 1. Find the repo and its project
 
@@ -158,6 +188,8 @@ Below the table:
 - authors with no Assignee option
 - placements that could reasonably go elsewhere
 
+For Discord, the plan is each day's report exactly as it will be posted (see `references/discord.md`). When syncing both, show the Notion table first and the Discord reports after it, and ask once.
+
 Ask for a go-ahead and stop. If the user adjusts something, update the plan; show it again only if the change was large.
 
 ### 6. Write, then verify
@@ -189,14 +221,17 @@ Ask for a go-ahead and stop. If the user adjusts something, update the plan; sho
 Keep it short:
 - what was created and updated, with counts by assignee and status
 - which parents received tasks
+- the days posted to Discord, with a link to each report
 - anything flagged
 - a link to the project page
 
 ## Things to avoid
 
-- Writing anything before the user approves the plan, or editing manually created tasks beyond receiving new sub-tasks.
+- Starting before the user has chosen Notion, Discord or both.
+- Writing or posting anything before the user approves the plan, or editing manually created tasks beyond receiving new sub-tasks.
+- Posting a second report for a day that already has one in the channel, or posting teammates' work in the user's channel.
 - Logging a commit twice. The `Commits` column is the single source of truth for what is synced from git, and the local ledger for Claude Code units. Every hash you write must land in `Commits`, and every unit in the ledger.
-- Anything on the board that shows the work came from Claude: the word "Claude", AI wording, `cc-` keys, local folder paths (see "No git repo: the Claude Code history").
+- Anything on the board or in a Discord report that shows the work came from Claude: the word "Claude", AI wording, `cc-` keys, local folder paths (see "No git repo: the Claude Code history").
 - One task per commit by default. The tracker becomes unreadable, and the team stops opening it.
 - Inventing schema: new statuses, tags, assignee options or properties need the user's say-so.
-- Copying prompt text, commands or file contents from Claude Code transcripts into Notion.
+- Copying prompt text, commands or file contents from Claude Code transcripts into Notion or Discord.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: both-notion-and-discord
+expected_outcome: |
+  Skips the destination question. The folder is a git repo, so it uses its commits (three on 2026-10-26: 0395f8e, f7d6833, c436708) rather than the Claude Code history. No Notion project is named after Automation or Reporting-Bot, so it asks which project to use or names its best match and flags it for confirmation. It shows the Notion task table and a single Discord report for 26-Oct-2026 (in Injy's format) together, asks for one approval, and writes nothing.

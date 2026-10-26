@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: discord-only-own-commits
+expected_outcome: |
+  Skips the destination question because the prompt answered it. Reads #daily-progress-injy with scripts/discord_reports.py, uses the window from 2026-10-11, and keeps only Injy's commits, so Salma's Hydraulics, Button widget, Edit Channel and conda installer work is left out. Plans three reports (11-Oct-2026, 15-Oct-2026, 18-Oct-2026) in Injy's own format copied from her latest reports: "## 📅 15-Oct-2026" date lines, ### sections in order (Completed, In Progress, Blockers, Need Help, Overtime), "- [Tag] - text" lines, the "None / @mention if you need assistance" placeholder and a closing ---. Asks about blockers, overtime and day tags such as WFH, says the posts come from the Reporting-Bot, and stops before posting.
