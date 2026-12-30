@@ -1,7 +1,7 @@
 """Looks the finished film over, so that nobody has to find its faults by watching: python tools/check.py [film.mp4]
   words      too fast to read, on top of each other, outside the picture, too small, flickering       (out/words.json)
   pictures   missing ones, one-frame flashes, jumps where there is no cut                             (out/frames)
-  privacy    words of video.json "never", e-mail addresses, phone numbers, IP addresses               (read off the pictures, on Windows)
+  privacy    words of video.json "never", names of the developers (from the commits of "project"), e-mail addresses, phone numbers, addresses and folders of a PC      (read off the pictures, on Windows)
   the file   length, size, colours, loudness, clipping                                                (the film itself)
 It ends with a list of what to look at. Not everything on that list is a fault: look at the picture named and decide."""
 import json, re, subprocess, sys, tempfile
@@ -82,7 +82,17 @@ def pictures(fps, cuts, n):
     if black: out.append(f"{black[0] / fps:.1f} s: {len(black)} pictures are black")
     return out, files
 
-def privacy(files, fps, never):
+def authors(v):
+    """who wrote the project, from its commits: a film names them only if it is meant to. So nobody's name has to be written down anywhere"""
+    if not v.get("project"): return []
+    try: out = subprocess.run(["git", "-C", v["project"], "log", "-n", "400", "--format=%an"], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=60).stdout
+    except (OSError, subprocess.SubprocessError): return []
+    own = json.dumps([v.get("end"), v.get("title"), v.get("name")], ensure_ascii=False).lower(); count = {}
+    for n in filter(None, map(str.strip, out.splitlines())): count[n] = count.get(n, 0) + 1
+    names = sorted((n for n in count if n.lower() not in own and not re.search(r"\bbot\b|github|gitlab", n, re.I)), key=lambda n: -count[n])[:8]
+    return sorted({w for n in names for w in (n, n.split()[0]) if len(w) > 3 and w.lower() not in own})
+
+def privacy(files, fps, never, who=()):
     if sys.platform != "win32" or not files: return [], "pictures were not read (that needs Windows): look for names, addresses and numbers yourself"
     every = max(1, round(fps * max(1, len(files) / fps / 60))); pick = files[::every]; parts = [pick[i::3] for i in range(3)]; jobs = []
     for part in parts:
@@ -90,7 +100,7 @@ def privacy(files, fps, never):
     lines = []
     for name, j in jobs: lines += j.communicate()[0].decode("utf8", "replace").splitlines(); Path(name).unlink(missing_ok=True)
     if any("NO READER" in l for l in lines): return [], "Windows has no English text reader installed: look for names, addresses and numbers yourself"
-    rules = [(rf"(?i){re.escape(n)}", f'the word "{n}"') for n in never] + [(r"[\w.+-]+@[\w-]+\.\w{2,}", "an e-mail address"), (r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])", "an IP address"), (r"\+\d[\d\s()-]{8,}\d|(?<!\d)0\d{9,}(?!\d)", "a phone number")]; found = {}
+    rules = [(rf"(?i){re.escape(n)}", f'the word "{n}"') for n in never] + [(rf"(?i)(?<!\w){re.escape(n)}(?!\w)", "the name of a developer") for n in who] + [(r"(?i)\blocalhost\b(?::\d+)?", "an address of this PC"), (r"\b[A-Z]:\\\w[\w\\.-]*", "a folder of a PC"), (r"[\w.+-]+@[\w-]+\.\w{2,}", "an e-mail address"), (r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])", "an IP address"), (r"\+\d[\d\s()-]{8,}\d|(?<!\d)0\d{9,}(?!\d)", "a phone number")]; found = {}
     for l in lines:
         name, _, t = l.partition("\t")
         for rule, what in rules:
@@ -110,8 +120,8 @@ def thefile(f, film, W, H):
     return out, says
 
 if __name__ == "__main__":
-    V = js("video.json"); film = js("out/film.json"); never = V.get("never", []); fps = V.get("fps", 60); target = next((a for a in sys.argv[1:] if not a.startswith("--")), None); fmt = next((a[9:] for a in sys.argv if a.startswith("--format=")), None) or ([V["format"]] if isinstance(V.get("format"), str) else V.get("format") or ["9:16"])[0]
+    V = js("video.json"); film = js("out/film.json"); never = V.get("never", []); who = authors(V); fps = V.get("fps", 60); target = next((a for a in sys.argv[1:] if not a.startswith("--")), None); fmt = next((a[9:] for a in sys.argv if a.startswith("--format=")), None) or ([V["format"]] if isinstance(V.get("format"), str) else V.get("format") or ["9:16"])[0]
     W, H = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}.get(fmt) or tuple(map(int, fmt.split("x"))); bad = {}
-    bad["words"] = words(W, H, never, film.get("turns", [])); p, files = pictures(fps, [(c, 1) for c in film["cuts"]] + [(c["t"], .3 if c["what"] == "thump" else 1) for c in film["cues"] if c["what"] in ("page", "cut", "end", "thump")], round(film["seconds"] * fps)); bad["pictures"] = p; bad["privacy"], how = privacy(files, fps, never); says = ""
+    bad["words"] = words(W, H, never + who, film.get("turns", [])); p, files = pictures(fps, [(c, 1) for c in film["cuts"]] + [(c["t"], .3 if c["what"] == "thump" else 1) for c in film["cues"] if c["what"] in ("page", "cut", "end", "thump")], round(film["seconds"] * fps)); bad["pictures"] = p; bad["privacy"], how = privacy(files, fps, never, who); says = ""
     if target: bad["the file"], says = thefile(Path(target), film, W, H)
     for k, l in bad.items(): print(f"{k}: " + ("nothing found" if not l else f"{len(l)} to look at") + (f" ({how})" if k == "privacy" else f" ({says})" if k == "the file" else "")); [print("  - " + x) for x in l[:14]]; len(l) > 14 and print(f"  ... and {len(l) - 14} more")

@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: asks-for-the-website-openly
-expected_outcome: |
-  The user has said nothing about the film. The skill asks one open question in plain text: which entity the video is for, and its website. It names no websites to choose from, although some are known from earlier films. It waits for the answer; no film is started yet.

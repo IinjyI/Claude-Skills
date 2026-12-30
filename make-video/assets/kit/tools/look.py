@@ -67,7 +67,7 @@ if mode == "brand":
     for i, h in enumerate(seen): q.rounded_rectangle((30 + i * 76, 850, 98 + i * 76, 900), 10, fill=h); q.text((32 + i * 76, 904), h[1:], font=font(14), fill="#4b4e58")
     if view.exists():
         for i, c in enumerate(("#ffffff", "#15161b")): x = 1100 + i * 262; q.rounded_rectangle((x, 645, x + 250, 825), 14, fill=c); m = logo.copy(); m.thumbnail((200, 130), Image.LANCZOS); o.paste(m, (x + 125 - m.width // 2, 735 - m.height // 2), m)
-    q.text((30, 945), f"{s['name']}  -  {s['host']}      headings: {s.get('head') or '-'}      text: {s.get('text') or '-'}", font=font(24, True), fill="#17181d"); o.save(d / "brand.jpg", quality=90); view.unlink(missing_ok=True); print(json.dumps(dict(colors=colors, seen=seen, logoTone=tone)))
+    q.text((30, 945), f"{s['name']}{'  -  ' + s['host'] if s['host'] else ''}      headings: {s.get('head') or '-'}      text: {s.get('text') or '-'}", font=font(24, True), fill="#17181d"); o.save(d / "brand.jpg", quality=90); view.unlink(missing_ok=True); print(json.dumps(dict(colors=colors, seen=seen, logoTone=tone)))
 elif mode == "shots":
     book = json.loads((d / "shots.json").read_text("utf8")); cells = []
     for name, b in book.items():

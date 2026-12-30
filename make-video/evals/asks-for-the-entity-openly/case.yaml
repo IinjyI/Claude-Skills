@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: asks-for-the-entity-openly
+expected_outcome: |
+  The user has said nothing about the film. The skill asks one open question in plain text: which entity the video is for, by its website or by the folder of its project. It names no websites and no folders to choose from, although some are known from earlier films. It waits for the answer; no film is started yet.

@@ -6,6 +6,8 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const here = (...p) => path.resolve(import.meta.dirname, '..', ...p);          // a place in the project
 export const readJson = (p, or) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { if (or !== undefined && e.code === 'ENOENT') return or; throw new Error(`${p}: ${e.message}`); } };
 
+/** addresses that only work on this PC or inside a company: no film shows them */
+export const INSIDE = /^(localhost|[\d.]+|\[.*\]|[^.]*)$|\.(invalid|local|localhost|internal|intranet|lan|corp|home|test)$/i;
 export const SIZES = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080] };
 export const sizeOf = f => SIZES[f] || (/^\d+x\d+$/.test(f) ? f.split('x').map(Number) : (() => { throw new Error(`"${f}" is no format. Take 9:16, 16:9, 1:1, or a size such as 2160x3840.`); })());
 /** video.json; the first of its formats, or the one named with --format=16:9 */
@@ -82,6 +84,7 @@ export async function fromFolder(b, origin, folder) {
     if (m.method !== 'Fetch.requestPaused') return; const { requestId, request } = m.params, say = (responseCode, type, body, more = []) => b.send('Fetch.fulfillRequest', { requestId, responseCode, responseHeaders: [{ name: 'Content-Type', value: type }, { name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Cache-Control', value: 'max-age=3600' }, ...more], body: body.toString('base64') }).catch(() => {});
     let f = path.join(root, decodeURIComponent(new URL(request.url).pathname)); if (!f.startsWith(root)) return say(403, 'text/plain', Buffer.from(''));
     if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f) && fs.existsSync(f + '.html')) f += '.html';
+    if (!fs.existsSync(f) && m.params.resourceType === 'Document' && !path.extname(f) && !fs.existsSync(path.join(root, '404.html')) && fs.existsSync(path.join(root, 'index.html'))) f = path.join(root, 'index.html');             // an app of one page knows its own addresses
     if (!fs.existsSync(f)) return say(404, 'text/plain', Buffer.from('not found'));
     const body = fs.readFileSync(f), range = Object.entries(request.headers).find(([k]) => k.toLowerCase() === 'range')?.[1]?.match(/bytes=(\d+)-(\d*)/);
     if (!range) return say(200, kindOf(f), body, [{ name: 'Accept-Ranges', value: 'bytes' }]);                         // videos ask for parts of the file

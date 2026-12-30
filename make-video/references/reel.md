@@ -35,7 +35,7 @@ A tour is a list of steps. Each step has one action and may have `"for"` (second
 | `{"key": "Enter"}` | one key | 0.6 s |
 | `{"back": true}` | presses the browser's back arrow | 1.3 s |
 | `{"go": "products.html"}` | cuts to another page | 1 s |
-| `{"run": "document.querySelector('#q').value = ''"}` | JavaScript that nobody sees. Longer code goes into a file of the project: `{"run": "driver.js"}` | 0.5 s |
+| `{"run": "document.querySelector('#q').value = ''"}` | JavaScript that nobody sees. Longer code goes into a file in the film's folder: `{"run": "driver.js"}` | 0.5 s |
 | `{"skip": 4}` | four seconds pass on the page and are not filmed: a start screen, an animation that takes too long | 0 s |
 | `{"until": "game.lap > 0.5", "most": 60}` | the same until this is true (at most 60 s of waiting) | 0 s |
 | `{"away": true}` | the pointer leaves the screen | 0.5 s |

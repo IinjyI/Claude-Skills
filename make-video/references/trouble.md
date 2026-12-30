@@ -15,7 +15,8 @@ picture it names before changing anything.
 | too small | fewer items in the scene, or two scenes |
 | flicker | a figure or a line that changes from picture to picture: usually something in `film.js` that does not follow from `t` |
 | a flash, a jump, missing pictures | look at the pictures round that second in `out/frames`. A cut is no jump; a page that redrew itself may be: change the tour there. After a repair `node tools/render.mjs part 1430 1450` draws only those pictures again and `node tools/build.mjs join` puts the film together |
-| a word from `never`, an e-mail address, a phone number, an IP address | hide it (`site.hide`), film again. This one always counts |
+| a word from `never`, an e-mail address, a phone number, an IP address, an address or a folder of this PC | hide it (`site.hide`), film again. This one always counts |
+| the name of a developer | it is known from the commits of the `project`. Hide it as well, unless the film is meant to name them |
 | too quiet, too loud, wrong length, wrong size | something is off with the sound or the pictures: build again |
 
 The reading of pictures is not perfect: it may miss slanted or very small letters. Look for names and numbers yourself on the
@@ -26,6 +27,7 @@ picture sheet (`out/film 9x16.jpg`).
 | It says | Then |
 |---|---|
 | the site did not open (`ERR_NAME_NOT_RESOLVED`) | the address does not exist. Look for the right one, tell the user which one you took |
+| `site.url` is missing, or `ERR_CONNECTION_REFUSED` at localhost | the project is an app that is not running: `references/folder.md`, section 2 |
 | did not open (time-out) | not reachable from this PC: film it from its files with `site.folder`, or ask for them |
 | nothing found for "..." | the words or the selector are not on the page now: `node tools/look.mjs map` again; the thing may appear only after a click |
 | outside the screen at that moment | a `scroll` is missing before that step |
@@ -71,5 +73,5 @@ film can be made again from `video.json` and the brand. Browser profiles in the 
 - `tools/sound.py` reads `out/film.json` (cuts, clicks, notes) and writes the music round them.
 - `tools/build.mjs` joins: x264, crf 17, Rec. 709, -14 LUFS, AAC 256k, faststart: fine for Instagram, TikTok, YouTube, LinkedIn and
   WhatsApp.
-- The tools in a project folder are a copy: change them there for one film. A repair that every film needs belongs into the skill's
+- The tools in a film's folder are a copy: change them there for one film. A repair that every film needs belongs into the skill's
   `assets/kit` as well.

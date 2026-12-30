@@ -117,7 +117,6 @@
   { "block": "site", "tone": "second", "tag": "Online", "title": "See all of it *for yourself.*", "text": "measuresofteg.com", "for": 5 }
  ],
  "end": { "style": "company", "name": "MeasureSoft", "line": "Oil and gas services", "small": "measuresofteg.com", "logo": "brand/logo.png", "seconds": 4.2 },
- "never": ["Ziad"],
  "name": "MeasureSoft - what we do",
  "silent": false,
  "tour": [{ "wait": 0.8 }, { "scroll": "#service", "for": 2.2 }, { "wait": 0.4 }, { "scroll": "#products", "for": 2.0 }, { "wait": 1.0 }]

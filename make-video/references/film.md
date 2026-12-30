@@ -69,7 +69,7 @@ into `shots/` as well and are named by their path (`"image": "shots/photo.jpg"`)
 
 **An app of a company** is filmed on a demonstration database with invented people, never on a copy of the real one.
 Salaries, names, vendors, server names, IP addresses and share paths do not belong in a film, not even blurred. If only
-real data exists, ask before anything is filmed.
+real data exists, ask before anything is filmed. How an app is started from its folder: `references/folder.md`.
 
 ## 4. The blocks
 
@@ -120,7 +120,7 @@ real data exists, ask before anything is filmed.
 ## 6. Drawings of your own
 
 When a line needs a picture that no block has (a floor plan, a pipeline, a well, a machine), draw it. Put `film.js`
-into the project folder; it is loaded after the blocks:
+into the film's folder; it is loaded after the blocks:
 
 ```js
 BLOCKS.tank = {

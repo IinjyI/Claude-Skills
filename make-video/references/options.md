@@ -18,6 +18,7 @@ length of the last card changed, so a new headline, look, colour, sound or forma
 | `seconds` | what was asked for; the tour or the scenes decide how long the film really is, and the tools compare | |
 | `silent` | `false`: no copy without sound | a copy goes into `no-sound/` |
 | `never` | words that must not appear anywhere: the last check reads the pictures and looks for them | |
+| `project` | the folder of the project the film is about, only read: `look.mjs brand` finds the brand in its files as long as no page can be opened, and the last check looks for the names of its developers | |
 
 ## Colours and letters
 
@@ -43,8 +44,8 @@ the cuts and the last card, so it has to be made again when the timing changes (
     "sound": { "mood": "calm", "voice": [{ "file": "voice/1.wav", "at": 0.5 }] }      somebody speaks; the music steps back
     "sound": { "mood": "drive", "add": [{ "file": "sound/engine.wav", "at": 3, "level": 0.5 }] }      a sound of the thing itself under the music
 
-`level` 1 is as loud as the music, 0.5 lies well below it; `from` starts later in the file; `"make": "engine.mjs"` names a script of the project
-that makes the file, and every build runs it first.
+`level` 1 is as loud as the music, 0.5 lies well below it; `from` starts later in the file; `"make": "engine.mjs"` names a script in the film's
+folder that makes the file, and every build runs it first.
 
 `python tools/sound.py moods` writes 14 seconds of every mood to `out/moods/`. Claude cannot hear: loudness, beat and level are
 measured. Say so, and let the user choose by ear if it matters.
@@ -64,7 +65,7 @@ plate; `"plate": "#ffffff"` sets its colour, `false` leaves it out. `"end": fals
 
 | Key | Meaning |
 |---|---|
-| `url` | the address that is opened and shown |
+| `url` | the address that is opened. It is shown too, unless it only works on this PC or in a company's network |
 | `folder` | serve the site from this folder instead of the internet, at the same address |
 | `mobile` | the phone version, shown on a phone |
 | `view`, `scale` | size of the browser window (1440 x 810; phone 390 wide) and how sharp it is filmed (1.5; phone 2.5) |
@@ -97,4 +98,4 @@ read: `[[12.4, 1]]` stretches the moment at 12.4 s by one second.
 ## Languages
 
 Arabic text is recognised by itself: other letters, from right to left. `"language": "ar"` turns the whole film round. For two
-languages make two films (copy the project folder, translate `video.json`), or put one Arabic scene into an English film.
+languages make two films (copy the film's folder, translate `video.json`), or put one Arabic scene into an English film.

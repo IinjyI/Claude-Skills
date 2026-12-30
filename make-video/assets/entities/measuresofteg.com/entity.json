@@ -7,6 +7,9 @@
  ],
  "name": "MeasureSoft",
  "kind": "company",
+ "owns": [
+  "D:/MOS/Projects"
+ ],
  "site": {
   "url": "https://measuresofteg.com/",
   "hide": [
@@ -23,13 +26,10 @@
   "small": "Screens show demonstration data.",
   "logo": "brand/logo.png"
  },
- "never": [
-  "Ziad"
- ],
  "rules": [
   "measuresoft.eg is no website that exists; the company's site is measuresofteg.com. Say so once if the user wrote the first.",
   "The last card: \"MeasureSoft\" large beside the logo, the product's name small below it (\"line\"), and that the data is demonstration data (\"small\").",
-  "Name no developer in any film: not on screen, not in the file name.",
+  "Name no developer in any film: not on screen, not in the file name. When commits were read for it, put the names found there into \"never\" of that film.",
   "A film about work that was done shows all of it, with enough detail to understand each piece; a first short Odoo film was too thin. Show the work, not who did it.",
   "In a film about Odoo: of the announcements show only the Happy New Year greeting, none of the others.",
   "Film the company's apps only on a demonstration database with invented people, never on a copy of the real one, and keep server names, IP addresses and share paths out of the picture.",

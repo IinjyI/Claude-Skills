@@ -8,9 +8,8 @@
  "headline": ["This website", "_is a_ *_circuit board_*"],
  "sound": "drive",
  "site": {
-  "url": "https://ahmedhanieltamami.github.io/",
-  "folder": "D:/Me/ahmedhanieltamami.github.io",
-  "hide": ["contacts", "footer", { "text": "Ahmed_Hani", "with": "" }, { "text": "Ahmed Hani", "with": "" }],
+  "url": "https://client.example/",
+  "hide": ["contacts", "footer", { "text": "Client Name", "with": "" }],
   "bar": { "title": "Portfolio", "address": "" }
  },
  "tour": [
@@ -23,6 +22,6 @@
   { "wait": 1.0 }
  ],
  "end": { "style": "contact", "label": "Get in touch", "name": "Injy I. ElSherbini", "line": "iinjyi.me", "logo": "brand/phoenix.svg", "seconds": 3.6 },
- "never": ["Ahmed", "Hani", "Eltamami"],
+ "never": ["Client Name"],
  "name": "Circuit board portfolio reel"
 }

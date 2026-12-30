@@ -55,7 +55,7 @@ const EPOCH = S.date ? new Date(S.date).getTime() : Date.now(), inject = still =
 // ---------- a browser with the site in it ----------
 /** live: the page's clock goes on by itself (for stills); settle: false leaves out the seconds before the film starts */
 export async function open(scale, { size: [w, h] = [W, H], mobile = M, live = false, settle = true } = {}) {
-  if (!S.url) throw new Error('video.json: site.url is missing'); const b = await launch({ width: w, height: h, scale, mobile, args: ['--disable-gpu-vsync', '--disable-frame-rate-limit'] }), net = network(b); let script = null, landed = 0, leaving = false;
+  if (!S.url) throw new Error('video.json: site.url is missing' + (V.project ? '. If the project is an app, start it first and put its address there' : '')); const b = await launch({ width: w, height: h, scale, mobile, args: ['--disable-gpu-vsync', '--disable-frame-rate-limit'] }), net = network(b); let script = null, landed = 0, leaving = false;
   if (S.scheme) await b.media(S.scheme); if (S.folder) await fromFolder(b, new URL(S.url).origin, S.folder); if (S.agent) await b.send('Emulation.setUserAgentOverride', { userAgent: S.agent });
   b.on(m => { if (m.method === 'Page.frameStartedNavigating' && !/sameDocument/i.test(m.params.navigationType)) leaving = true; if (m.method === 'Page.frameNavigated' && !m.params.frame.parentId) { landed++; leaving = false; } });
   const still = async on => { if (script) await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script }); script = (await b.send('Page.addScriptToEvaluateOnNewDocument', { source: inject(on) })).identifier; };        // still: the next page starts with its clock stopped
