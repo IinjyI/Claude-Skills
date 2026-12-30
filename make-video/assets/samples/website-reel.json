@@ -1,0 +1,30 @@
+{
+ "title": "Injy I. ElSherbini reel",
+ "kind": "reel",
+ "format": "9:16",
+ "seconds": 18,
+ "fps": 60,
+ "look": "colour",
+ "headline": ["My portfolio", "_is an_ *_F1 lap_*"],
+ "sound": "drive",
+ "site": { "url": "https://iinjyi.me/", "folder": "D:/Me/IinjyI.github.io", "hide": ["contacts"] },
+ "tour": [
+  { "wait": 3.9, "note": { "tag": "Grid", "title": "Lights out", "body": "Scroll to drive the lap.", "on": "h1" } },
+  { "scroll": "#systems-title", "for": 2.8, "note": null },
+  { "wait": 2.95, "note": { "tag": "Turn 3", "title": "Systems I've shipped", "body": "Built at Measuresoft.", "on": "#systems-title" } },
+  { "scroll": "#try-cipher", "for": 2.3, "note": null },
+  {
+   "run": "document.querySelector('#cipher-text').value = ''; document.querySelector('#cipher-text').dispatchEvent(new Event('input', { bubbles: true }))",
+   "for": 0.1
+  },
+  {
+   "type": "lights out and away we go",
+   "in": "#cipher-text",
+   "for": 3.4,
+   "note": { "tag": "Turn 5", "title": "A cipher you can try", "on": "#try-cipher" }
+  }
+ ],
+ "end": { "style": "contact", "label": "Get in touch", "name": "Injy I. ElSherbini", "line": "iinjyi.me", "logo": "brand/logo.svg", "seconds": 3.6 },
+ "never": [],
+ "name": "Injy I. ElSherbini reel"
+}

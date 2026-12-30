@@ -1,0 +1,124 @@
+{
+ "title": "What MeasureSoft does",
+ "kind": "product",
+ "format": ["16:9", "9:16"],
+ "seconds": 35,
+ "fps": 60,
+ "sound": "bright",
+ "site": {
+  "url": "https://measuresofteg.com/",
+  "hide": ["contacts"],
+  "before": [{ "run": "jQuery('.owl-carousel').trigger('stop.owl.autoplay').trigger('to.owl.carousel', [0, 0])" }]
+ },
+ "shots": [
+  {
+   "name": "services",
+   "url": "/",
+   "before": [{ "run": "jQuery('.owl-carousel').trigger('stop.owl.autoplay').trigger('to.owl.carousel', [0, 0])" }],
+   "of": "#service",
+   "settle": 1.5,
+   "boxes": { "cabins": "card=Manufacturing DNV Cabins", "calibration": "card=Calibration Services", "maintenance": "card=Maintenance" }
+  },
+  {
+   "name": "products",
+   "url": "/",
+   "before": [{ "run": "jQuery('.owl-carousel').trigger('stop.owl.autoplay').trigger('to.owl.carousel', [0, 0])" }],
+   "of": "#products",
+   "settle": 1.5,
+   "boxes": { "mud": "card=Mud Logging Geological Equipments", "gas": "card=Teledyne Gas And Flame Detection", "couplings": "card=MannTek Dry Couplings" }
+  },
+  {
+   "name": "home",
+   "url": "/",
+   "before": [{ "run": "jQuery('.owl-carousel').trigger('stop.owl.autoplay').trigger('to.owl.carousel', [0, 0])" }],
+   "settle": 2
+  },
+  { "name": "about", "url": "/about.php", "settle": 2 },
+  { "name": "qhse", "url": "/qhse.php", "settle": 2 },
+  {
+   "name": "gasdetection",
+   "url": "/product-subgroup.php?pg=2",
+   "settle": 2,
+   "boxes": { "fixed": "card=Fixed Gas Detectors", "area": "card=Area Gas and Flame Detector Solutions", "personal": "card=Personal Safety Gas Monitors" }
+  },
+  {
+   "name": "m-home",
+   "url": "/",
+   "mobile": true,
+   "before": [{ "run": "jQuery('.owl-carousel').trigger('stop.owl.autoplay').trigger('to.owl.carousel', [0, 0])" }],
+   "settle": 2
+  },
+  {
+   "name": "m-services",
+   "url": "/",
+   "mobile": true,
+   "before": [{ "run": "jQuery('.owl-carousel').trigger('stop.owl.autoplay').trigger('to.owl.carousel', [0, 0])" }],
+   "of": "#service",
+   "settle": 1.5
+  },
+  {
+   "name": "m-products",
+   "url": "/",
+   "mobile": true,
+   "before": [{ "run": "jQuery('.owl-carousel').trigger('stop.owl.autoplay').trigger('to.owl.carousel', [0, 0])" }],
+   "of": "#products",
+   "settle": 1.5
+  }
+ ],
+ "scenes": [
+  { "block": "hook", "style": "slam", "for": 4.2, "lines": ["Gas.", "Pressure.", "Flow.", "*We measure it.*"] },
+  {
+   "block": "say",
+   "icon": "rig",
+   "tag": "MeasureSoft",
+   "title": "Instruments and services for _oil and gas sites_",
+   "text": "Based in Cairo, Egypt.",
+   "for": 4.6
+  },
+  {
+   "block": "screen",
+   "style": "lift",
+   "tag": "Services",
+   "title": "Built, calibrated, *maintained.*",
+   "image": "services",
+   "points": [
+    { "box": "cabins", "title": "Cabins", "text": "Mud labs and accommodation" },
+    { "box": "calibration", "title": "Calibration", "text": "Gas sensors and fire systems" },
+    { "box": "maintenance", "title": "Maintenance", "text": "Cabins, tanks and sensors" }
+   ]
+  },
+  {
+   "block": "screen",
+   "style": "lens",
+   "tone": "dark",
+   "tag": "Products",
+   "title": "Three kinds of *gas detection*",
+   "image": "gasdetection",
+   "points": [
+    { "box": "fixed", "title": "Fixed", "text": "stays in one place" },
+    { "box": "area", "title": "Area", "text": "stands where the work is" },
+    { "box": "personal", "title": "Personal", "text": "worn by the worker" }
+   ]
+  },
+  {
+   "block": "numbers",
+   "style": "count",
+   "tone": "main",
+   "tag": "From measuresofteg.com",
+   "numbers": [
+    { "value": 650, "label": "projects completed" },
+    { "value": 221, "label": "clients" },
+    { "value": 126, "label": "engineers" },
+    { "value": 32, "unit": "years", "label": "of experience" }
+   ],
+   "title": "The company *in figures*",
+   "for": 5.4
+  },
+  { "block": "site", "tone": "second", "tag": "Online", "title": "See all of it *for yourself.*", "text": "measuresofteg.com", "for": 5 }
+ ],
+ "end": { "style": "company", "name": "MeasureSoft", "line": "Oil and gas services", "small": "measuresofteg.com", "logo": "brand/logo.png", "seconds": 4.2 },
+ "never": ["Ziad"],
+ "name": "MeasureSoft - what we do",
+ "silent": false,
+ "tour": [{ "wait": 0.8 }, { "scroll": "#service", "for": 2.2 }, { "wait": 0.4 }, { "scroll": "#products", "for": 2.0 }, { "wait": 1.0 }]
+}

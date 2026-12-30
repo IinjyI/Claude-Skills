@@ -1,0 +1,28 @@
+{
+ "host": "iinjyi.me",
+ "name": "Injy I. ElSherbini",
+ "logo": "brand/logo.svg",
+ "logoTone": "coloured",
+ "colors": {
+  "main": "#00d2be",
+  "second": "#7de5dd",
+  "third": "#399a90",
+  "accent": "#00d2be",
+  "deep": "#0c0f13"
+ },
+ "fontFiles": [
+  {
+   "family": "Saira",
+   "file": "brand/fonts/Saira.ttf",
+   "weight": "100 900",
+   "stretch": "50% 125%"
+  },
+  {
+   "family": "Saira",
+   "file": "brand/fonts/Saira-Italic.ttf",
+   "weight": "100 900",
+   "stretch": "50% 125%",
+   "style": "italic"
+  }
+ ]
+}

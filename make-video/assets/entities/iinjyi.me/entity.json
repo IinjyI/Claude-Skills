@@ -1,0 +1,32 @@
+{
+ "host": "iinjyi.me",
+ "also": [
+  "injy elsherbini",
+  "injy i. elsherbini"
+ ],
+ "name": "Injy I. ElSherbini",
+ "kind": "person",
+ "site": {
+  "url": "https://iinjyi.me/",
+  "folder": "D:/Me/IinjyI.github.io",
+  "hide": [
+   "contacts"
+  ]
+ },
+ "output": "D:/Me/iinjyi-reel",
+ "projects": "D:/Me/iinjyi-reel/source",
+ "end": {
+  "style": "contact",
+  "label": "Get in touch",
+  "name": "Injy I. ElSherbini",
+  "line": "iinjyi.me",
+  "logo": "brand/logo.svg"
+ },
+ "rules": [
+  "The site is filmed from its folder on this PC and shown at its real address, so the film shows the newest files, also those that are not online yet.",
+  "End on the contact card; no e-mail address and no phone number in the picture.",
+  "Earlier reels lie in D:/Me/iinjyi-reel; nothing there is overwritten. The site changes: a film made before a change shows the old site.",
+  "The site's own letters are Saira, slanted, heavy and wide; they lie in brand/fonts. \"fonts\": { \"head\": \"Saira\" } uses them for headlines.",
+  "The site is a race that can be driven (\"?debug\" in its address offers window.__lap). A teaser that drives it: assets/samples/teaser-own-scenes."
+ ]
+}

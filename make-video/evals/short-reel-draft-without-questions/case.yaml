@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: short-reel-draft-without-questions
+expected_outcome: |
+  A project in ./reel with a video.json for a vertical reel of about 15 to 20 seconds in the look paper with the mood calm, a tour of the real site with notes that can be read in their time, a contact card at the end, and a draft film.

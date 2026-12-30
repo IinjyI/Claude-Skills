@@ -1,0 +1,15 @@
+{
+ "host": "measuresofteg.com",
+ "name": "MeasureSoft",
+ "logo": "brand/logo.png",
+ "logoTone": "coloured",
+ "colors": {
+  "main": "#6a2c8e",
+  "second": "#10848f",
+  "third": "#8cb83a",
+  "accent": "#e39a2d"
+ },
+ "fonts": {
+  "head": "Bahnschrift"
+ }
+}

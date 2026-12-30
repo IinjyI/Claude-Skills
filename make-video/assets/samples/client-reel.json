@@ -1,0 +1,28 @@
+{
+ "title": "Circuit board portfolio reel",
+ "kind": "reel",
+ "format": "9:16",
+ "seconds": 20,
+ "fps": 60,
+ "look": "desk",
+ "headline": ["This website", "_is a_ *_circuit board_*"],
+ "sound": "drive",
+ "site": {
+  "url": "https://ahmedhanieltamami.github.io/",
+  "folder": "D:/Me/ahmedhanieltamami.github.io",
+  "hide": ["contacts", "footer", { "text": "Ahmed_Hani", "with": "" }, { "text": "Ahmed Hani", "with": "" }],
+  "bar": { "title": "Portfolio", "address": "" }
+ },
+ "tour": [
+  { "wait": 4.4, "note": { "tag": "Start", "title": "Power on", "body": "Every light is a signal.", "on": "h1" } },
+  { "scroll": "#work", "for": 2.4, "note": null },
+  { "point": "#work .item", "for": 1.8, "note": { "tag": "Work", "title": "Real boards", "body": "Each card opens a project.", "on": "#work .item" } },
+  { "click": "#work .item", "for": 1.6 },
+  { "scroll": 700, "for": 2.6, "note": { "tag": "Project", "title": "From schematic to firmware", "on": [720, 300] } },
+  { "back": true, "for": 1.4, "note": null },
+  { "wait": 1.0 }
+ ],
+ "end": { "style": "contact", "label": "Get in touch", "name": "Injy I. ElSherbini", "line": "iinjyi.me", "logo": "brand/phoenix.svg", "seconds": 3.6 },
+ "never": ["Ahmed", "Hani", "Eltamami"],
+ "name": "Circuit board portfolio reel"
+}
