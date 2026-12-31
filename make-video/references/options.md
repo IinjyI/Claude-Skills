@@ -6,6 +6,10 @@ length of the last card changed, so a new headline, look, colour, sound or forma
 1. [The film](#the-film) · 2. [Colours and letters](#colours-and-letters) · 3. [Sound](#sound) · 4. [The last card](#the-last-card) ·
 5. [The site](#the-site) · 6. [Only for reels](#only-for-reels) · 7. [Only for films of scenes](#only-for-films-of-scenes) · 8. [Languages](#languages)
 
+Most of it is filled in already when a film is started: the style brings look, letters, ground, turns, music and ending, the entity its name,
+logo and colours. What you write here holds for this film only; what should hold for all of them belongs into the style's file
+(`references/style.md`, section 5).
+
 ## The film
 
 | Key | Meaning | If left out |
@@ -14,6 +18,7 @@ length of the last card changed, so a new headline, look, colour, sound or forma
 | `name` | the file's name, without `.mp4` | the title |
 | `folder` | where the finished film goes; nothing there is overwritten, the next one is called "… (2)" | `out/` |
 | `format` | `"9:16"` 1080 x 1920, `"16:9"` 1920 x 1080, `"1:1"` 1080 x 1080, `"1600x900"`, or a list: one film for each | `"9:16"` |
+| `style` | the name of the style the film is in; `style.md` beside it says what that means. To change it: `style.mjs use <name> <folder>`, not here | |
 | `fps` | pictures a second. 30 halves the work, 60 is smoother when things scroll | 60 |
 | `seconds` | what was asked for; the tour or the scenes decide how long the film really is, and the tools compare | |
 | `silent` | `false`: no copy without sound | a copy goes into `no-sound/` |
@@ -29,6 +34,12 @@ length of the last card changed, so a new headline, look, colour, sound or forma
 - `"fonts": { "head", "text", "serif", "mono", "arabic" }`: a font of this PC, or one from
   `"fontFiles": [{ "family": "Saira", "file": "brand/saira.woff2", "weight": "300 800" }]`. Fonts taken from a site are licensed
   to that site: fine for its own film, not for another entity's.
+- `"head": { "weight": 800, "slanted": true, "width": "expanded" }`: how large lines are set, whatever the scene says. Small labels are set in
+  capitals, unless `mono` is the same family as `head`.
+- `"ground"`: `"flat"` one even colour behind every dark scene, `"night"` black above, a far floodlight and a few stars. Left out: the
+  brand's own colours, slowly moving.
+- `"base": { "colors": { ... } }` holds the style's colours for an entity that has none; `brand.json` and `colors` win over it. On a night
+  ground the accent is made lighter until it glows.
 
 ## Sound
 
@@ -47,6 +58,10 @@ the cuts and the last card, so it has to be made again when the timing changes (
 `level` 1 is as loud as the music, 0.5 lies well below it; `from` starts later in the file; `"make": "engine.mjs"` names a script in the film's
 folder that makes the file, and every build runs it first.
 
+`"outro"` is the tone under the last card, `{ "notes", "at", "voice", ... }`. It comes from the style and is the same in all of its films, so it is
+not changed for one of them (`references/style.md`, section 3). The music ends on the card, in the tone's key; music of the user's own is faded
+out before it. A film without a style has none: its music ends on a long note.
+
 `python tools/sound.py moods` writes 14 seconds of every mood to `out/moods/`. Claude cannot hear: loudness, beat and level are
 measured. Say so, and let the user choose by ear if it matters.
 
@@ -57,7 +72,9 @@ measured. Say so, and let the user choose by ear if it matters.
 
 `contact`: a person, the name in slanted serif letters over a line in the accent colour, the address below. `company`: the
 company's name large beside its logo, the product's name small below. A logo that could hardly be seen on the ground gets a
-plate; `"plate": "#ffffff"` sets its colour, `false` leaves it out. `"end": false`: no last card.
+plate; `"plate": "#ffffff"` sets its colour, `false` leaves it out. `"tone"`: its ground (`"dark"`), `"turn"`: how it comes in (`"squares"`), `"accent":
+true`: the line below the name in the accent colour. `"end": false`: no last card; the outro tone then closes the
+last scene.
 
 ## The site
 

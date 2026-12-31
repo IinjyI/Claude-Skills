@@ -1,0 +1,59 @@
+// What is known already: the entities (who a film is for) and the styles (how it looks, talks, moves, sounds and ends). For new.mjs and style.mjs.
+// Both lie in the skill or on this PC only, in ~/.claude/make-video: there belongs everything that names a client. What lies on the PC comes first.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+export const SKILL = path.resolve(import.meta.dirname, '..'), HOME = path.join(os.homedir(), '.claude/make-video'), OWN = path.join(HOME, 'entities'), STYLES = [path.join(HOME, 'styles'), path.join(SKILL, 'styles')];
+export const args = k => process.argv.filter(a => a === `--${k}` || a.startsWith(`--${k}=`)).map(a => a.includes('=') ? a.slice(a.indexOf('=') + 1) : true), arg = k => args(k)[0], js = o => JSON.stringify(o, null, 1), read = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw new Error(`${p}: ${e.message}`); } };
+export const hostOf = s => { try { return new URL(/^\w+:\/\//.test(s) ? s : 'https://' + s).host.replace(/^www\./, '').toLowerCase(); } catch { return String(s).toLowerCase(); } }, slug = s => String(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'film';
+export const same = (a, b) => !!a && !!b && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase(), within = (p, d) => !same(p, d) && (path.resolve(p) + path.sep).toLowerCase().startsWith(path.join(path.resolve(d), path.sep).toLowerCase()), stop = t => { console.log(t); process.exit(1); };
+
+// ---------- entities ----------
+export const entities = () => [OWN, path.join(SKILL, 'assets/entities')].filter(k => fs.existsSync(k)).flatMap(k => fs.readdirSync(k).map(d => ({ ...read(path.join(k, d, 'entity.json')), dir: path.join(k, d) }))).filter(e => e.name).filter((e, i, all) => all.findIndex(o => e.host ? o.host === e.host : same(o.project, e.project)) === i);
+export const find = s => { const h = hostOf(s), w = String(s).toLowerCase().trim(); return entities().find(e => h && e.host === h || [e.name, ...(e.also || [])].some(a => a && (a.toLowerCase() === w || hostOf(a) === h))); }, findFolder = p => entities().find(e => same(e.project, p) || same(e.site?.folder, p)), ownerOf = p => entities().find(e => (e.owns || []).some(d => within(p, d)));
+/** is a file or a folder meant, and not a website? Then its full path */
+export const placeOf = s => { s = String(s).trim().replace(/^["']|["']$/g, ''); if (process.platform === 'win32') s = s.replace(/^\/([a-z])(?=\/|$)/i, '$1:'); return /^([a-z]:)?[\\/]|^[a-z]:$|^\.{1,2}([\\/]|$)|^~([\\/]|$)|^file:/i.test(s) || !s.includes('.') && fs.existsSync(s) ? path.resolve(/^file:/i.test(s) ? fileURLToPath(s) : s.replace(/^~/, os.homedir())) : null; };
+/** the folder that is meant, if it is a folder and not a website */
+export const folderOf = s => { const p = placeOf(s); if (!p) return null; if (!fs.existsSync(p)) stop(`There is no folder ${p}.`); return (fs.statSync(p).isDirectory() ? p : path.dirname(p)).replace(/\\/g, '/'); };
+
+// ---------- styles: <name>.md with a head (title, for, made-from), chapters to read, and the settings as a block of JSON at the end. Pictures, letters and the tone lie in the folder <name> beside it ----------
+const BLOCK = /(^##\s+Settings\b[\s\S]*?```json[^\n]*\n)([\s\S]*?)(\n?```)/m, OTHERS = /^(all (the )?others|the others|everything else|\*)$/i;
+export const styleFrom = file => {
+  const text = fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/\r\n/g, '\n'), top = /^---\n([\s\S]*?)\n---\n/.exec(text), o = {}, clean = s => s.trim().replace(/^(["'])(.*)\1$/, '$2'); let k = null;
+  for (const l of (top?.[1] || '').split('\n')) { const m = /^([\w-]+):\s*(.*)$/.exec(l), i = /^\s*-\s+(.*)$/.exec(l); if (m) { k = m[1]; o[k] = m[2] ? clean(m[2]) : []; } else if (i && k) o[k] = [].concat(o[k] || [], clean(i[1])); }
+  const block = BLOCK.exec(text); let settings = {}; if (block) try { settings = JSON.parse(block[2]); } catch (e) { stop(`${file}: the settings at its end are no proper JSON: ${e.message}`); }
+  const name = path.basename(file).replace(/\.md$/i, ''), body = top ? text.slice(top[0].length) : text, part = t => (new RegExp(`^##\\s+${t}\\b[^\\n]*\\n([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, 'mi').exec(body)?.[1] || '').trim(), line = /^>\s*(.+(?:\n>.*)*)/m.exec(body)?.[1].replace(/\n>\s?/g, ' ').trim() || '', whom = [].concat(o.for || []);
+  return { name, title: o.title || name, for: whom.filter(x => !OTHERS.test(x)), others: whom.some(x => OTHERS.test(x)), from: [].concat(o['made-from'] || []), line, settings, hasSettings: !!block, part, text, file, folder: path.join(path.dirname(file), name), inSkill: within(file, SKILL) };
+};
+export const styles = () => STYLES.filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(f => /\.md$/i.test(f) && !/^readme\.md$/i.test(f)).map(f => styleFrom(path.join(d, f)))).filter((s, i, all) => all.findIndex(o => o.name.toLowerCase() === s.name.toLowerCase()) === i);
+/** by its name, by its title, or by its file: any .md file can be taken for a style */
+export const findStyle = s => { const w = String(s).toLowerCase().trim(); if (/\.md$/i.test(w) && fs.existsSync(placeOf(s) || path.resolve(s))) return styleFrom(placeOf(s) || path.resolve(s)); return styles().find(x => x.name.toLowerCase() === w.replace(/\.md$/, '') || x.title.toLowerCase() === w || slug(x.title) === slug(w)); };
+/** is this style made for somebody by name: for their website, for them, or for a folder their project lies in? */
+export const madeFor = (style, who) => { const f = folderOf(who), e = (f ? findFolder(f) || ownerOf(f) : find(who)) || null, hosts = [e?.host, !f && hostOf(who)].filter(Boolean), names = [e?.name, ...(e?.also || [])].filter(Boolean).map(n => n.toLowerCase()); return style.for.some(x => placeOf(x) ? f && (same(x, f) || within(f, placeOf(x))) : hosts.includes(hostOf(x)) || names.includes(x.toLowerCase())); };
+/** the style a film for this entity has if nothing else is said: the one it was remembered with ("style" in entity.json), the one made for it, else the one for all others */
+export const styleFor = who => { const all = styles(), f = folderOf(who), kept = (f ? findFolder(f) || ownerOf(f) : find(who))?.style; return kept && findStyle(kept) || all.find(s => madeFor(s, who)) || all.find(s => s.others) || null; };
+/** settings as somebody would write them: short lists and small groups on one line */
+export const pretty = (o, pad = '') => { const flat = v => Array.isArray(v) ? `[${v.map(flat).join(', ')}]` : v && typeof v === 'object' ? `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${flat(x)}`).join(', ')} }` : JSON.stringify(v); return `{\n${Object.entries(o).map(([k, v]) => `${pad} ${JSON.stringify(k)}: ${v && typeof v === 'object' && !Array.isArray(v) && flat(v).length > 120 ? pretty(v, pad + ' ') : flat(v)}`).join(',\n')}\n${pad}}`; };
+
+/** what the settings of a style may hold. "reel", "product", "teaser" and "tour" hold settings for that kind of film only */
+export const KINDS = ['reel', 'product', 'teaser', 'tour'], KEYS = ['look', 'ground', 'colors', 'fonts', 'head', 'fontFiles', 'tones', 'turns', 'sound', 'outro', 'end', 'engine', 'fps', 'loupe', 'rail', 'marker', 'cuts', 'views', ...KINDS], ENDS = { deep: 1, paper: 1, ink: 1 }, fileName = f => path.basename(f);
+/** lays a style over the settings of a film. The entity says who (name, logo, colours of its brand), the style says how: its ground and writing always hold, its other colours only where the brand has none */
+export const wear = (v, style) => {
+  const { engine, ...all } = style.settings, s = { ...all, ...(all[v.kind] || {}), outro: all.outro }; for (const k of KINDS) delete s[k]; const { end, look, colors = {}, fontFiles, sound, outro, engine: _, ...rest } = s, out = { ...v, ...rest, style: style.name }, pick = want => Object.fromEntries(Object.entries(colors).filter(([k]) => !!ENDS[k] === want));
+  if (look && v.kind === 'reel') out.look = look; if (Object.keys(pick(true)).length) out.colors = { ...pick(true), ...(v.colors || {}) }; if (Object.keys(pick(false)).length) out.base = { colors: pick(false) };
+  if (sound !== undefined) out.sound = sound; if (outro) out.outro = outro; if (fontFiles) out.fontFiles = fontFiles.map(f => ({ ...f, file: 'style/' + fileName(f.file) })); if (end === false) out.end = false; else if (end && v.end !== false) out.end = { ...v.end, ...end }; return out;
+};
+const ORDER = ['title', 'kind', 'style', 'project', 'format', 'seconds', 'fps', 'look', 'headline', 'sound', 'outro', 'colors', 'base', 'fonts', 'head', 'fontFiles', 'ground', 'tones', 'turns', 'site', 'tour', 'shots', 'scenes', 'end', 'never', 'folder', 'name', 'silent'];
+/** the same settings, in the order in which somebody reads them */
+export const tidy = v => Object.fromEntries([...ORDER.filter(k => v[k] !== undefined), ...Object.keys(v).filter(k => !ORDER.includes(k))].map(k => [k, v[k]]));
+/** takes a style off again: everything that still stands as the style had set it */
+export const undress = (v, style) => { const worn = wear({ kind: v.kind, end: {} }, style), out = { ...v }; for (const k of Object.keys(worn)) if (!['kind', 'end'].includes(k) && JSON.stringify(out[k]) === JSON.stringify(worn[k])) delete out[k]; if (out.end) out.end = Object.fromEntries(Object.entries(out.end).filter(([k, x]) => k === 'style' || JSON.stringify(worn.end?.[k]) !== JSON.stringify(x))); delete out.style; return out; };
+/** the style's file goes with the film, with its picture and its letters, so that the film can be made again as it was */
+export const pack = (style, dir) => { const to = path.join(dir, 'style'); fs.copyFileSync(style.file, path.join(dir, 'style.md')); fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(to, { recursive: true }); if (fs.existsSync(style.folder)) fs.cpSync(style.folder, to, { recursive: true }); for (const f of [style.settings, ...KINDS.map(k => style.settings[k] || {})].flatMap(s => s.fontFiles || [])) { const from = path.resolve(path.dirname(style.file), f.file); if (!fs.existsSync(from)) stop(`${style.name}.md names letters that are not there: ${from}`); fs.copyFileSync(from, path.join(to, fileName(f.file))); } };
+
+// ---------- the outro tone ----------
+const STEP = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+export const VOICES = ['bell', 'wood', 'piano', 'string', 'synth'], notesOf = s => (Array.isArray(s) ? s : String(s || '').trim().split(/[\s,]+/).filter(Boolean)).map(n => { const m = /^([A-G][#b]?)(\d)$/.exec(n); return m ? STEP[m[1]] + 12 * (+m[2] + 1) : null; });
+/** closing sounds everybody knows: no style may end on one of them */
+const FAMOUS = { 'the three chimes of NBC': [0, 9, 5], 'the Intel sound': [0, 0, 5, 0, 7], 'the Telekom jingle': [0, 0, 0, 4, 0], 'the McDonald’s jingle': [0, 2, 4, 9, 7], 'the five notes of Close Encounters': [0, 2, -2, -14, -7], 'a door bell': [0, -4] }, steps = o => { const n = notesOf(o?.notes); return n.length > 1 && !n.includes(null) ? n.map(x => x - n[0]) : []; };
+/** whose tone this is already: the same steps up and down count as the same tone, in whatever key and on whatever instrument */
+export const takenBy = (outro, but) => { const a = steps(outro), like = b => a.length > 1 && b.length > 1 && (a.length === b.length || Math.min(a.length, b.length) > 2) && a.slice(0, b.length).every((x, i) => x === b[i]), o = styles().find(x => x.name.toLowerCase() !== String(but).toLowerCase() && like(steps(x.settings.outro))); return o ? `the style ${o.name}` : Object.keys(FAMOUS).find(k => like(FAMOUS[k])) || null; };
+export const sayTone = o => o?.notes ? `${[].concat(o.notes).join(' ')} (${o.voice || 'bell'})` : 'none yet';

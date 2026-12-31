@@ -18,7 +18,7 @@ const HELP = () => { window.__rec = {
     }
     if (!s.startsWith('text=')) all = [...document.querySelectorAll(s)];
     else {
-      const want = s.slice(5).trim().toLowerCase(), says = e => (e.innerText || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').toLowerCase(), seen = [...document.querySelectorAll('a,button,[role=button],summary,label,h1,h2,h3,h4,h5,h6,li,td,th,span,p,div')].filter(e => getComputedStyle(e).visibility !== 'hidden'), same = seen.filter(e => says(e) === want);
+      const want = s.slice(5).trim().toLowerCase(), says = e => (e.innerText || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').toLowerCase(), seen = [...document.querySelectorAll('a,button,[role=button],summary,label,h1,h2,h3,h4,h5,h6,li,td,th,dt,dd,b,strong,em,small,figcaption,legend,time,span,p,div')].filter(e => getComputedStyle(e).visibility !== 'hidden'), same = seen.filter(e => says(e) === want);
       all = (same.length ? same : seen.filter(e => says(e).includes(want) && says(e).length < want.length * 3 + 24)).sort((a, b) => /^(A|BUTTON|SUMMARY)$/.test(b.tagName) - /^(A|BUTTON|SUMMARY)$/.test(a.tagName) || area(a) - area(b));
     }
     const sized = all.filter(e => area(e) > 4), e = (first ? sized[0] : sized.sort((a, b) => far(a) - far(b))[0]) || all[0] || null; if (e) this.kept.set(s, e); return e;

@@ -37,6 +37,10 @@ function rowsOf(s, max, size, weight = 700) {
   for (const part of String(s).split('\n')) { const ws = voices(part).flatMap(([t, i, a]) => t.split(/(?<= )/).map(w => [w, i, a])), mark = l => l.map(([w, i, a]) => `${a ? '*' : ''}${i ? '_' : ''}${w}${i ? '_' : ''}${a ? '*' : ''}`).join('').replace(/_\*\*_|__|\*\*/g, ''); let row = []; for (const w of ws) { const next = [...row, w]; if (row.length && rich(mark(next).trimEnd(), 0, 0, { size, weight, track: -size * .02, draw: false }) > max) { out.push(mark(row).replace(/ +([*_]*)$/, '$1')); row = [w]; } else row = next; } if (row.length) out.push(mark(row)); }
   return out;
 }
+/** a note's headline in rows; "*stars*" work there too */
+const titled = (s, max, size, weight) => /[*_]/.test(s || '') ? rowsOf(s, max, size, weight) : wrap(s || '', max, size, weight), titleRow = (r, x, y, { accent, ...o }) => /[*_]/.test(r) ? rich(r, x, y, { ...o, accent }) : text(r, x, y, o);
+/** small labels: in capitals and spaced, unless the style sets everything in one family */
+const CAPS = FONT.mono !== FONT.head, tagged = s => isAr(s) || !CAPS ? s : s.toUpperCase(), spaced = n => S(CAPS ? n : n * .12);
 /** the same rows, but of about the same length instead of one with a single word at the end */
 const EVEN = new Map();
 function evenly(s, max, size, weight = 700) {
@@ -48,7 +52,8 @@ function sayRich(rows, t, a, { b = 1e9, x = SAFE.x, y = S(300), size = S(100), w
   rows.forEach((row, i) => { const p = Math.min(out3(seg(t, a + i * stagger, a + i * stagger + d)), 1 - seg(t, b, b + .22)); if (p <= 0) return; const by = y + i * size * lead, ar = isAr(row), w = rich(row, 0, 0, { size, weight, track: -size * .02, draw: false }), l = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; g.save(); g.beginPath(); g.rect(l - size * .25, by - size * (ar ? 1.15 : .96), w + size * .5, size * (ar ? 1.7 : 1.34)); g.clip(); g.__up = p; rich(row, l, by + size * 1.2 * (1 - p), { size, weight, color, accent, track: -size * .02 }); g.__up = undefined; g.restore(); });
 }
 /** figures that each have their own seat, so a running number stands still */
-function digits(s, x, y, { size = S(120), weight = 700, color = C.ink, align = 'left', alpha: a = 1, adv = .585 } = {}) { if (a <= 0) return 0; const w = [...String(s)].map(ch => size * (/\d/.test(ch) ? adv : /[:.,]/.test(ch) ? .28 : ch === ' ' ? .24 : ch === '%' ? .86 : .62)), all = w.reduce((p, q) => p + q, 0); let u = align === 'center' ? x - all / 2 : align === 'right' ? x - all : x; g.save(); g.globalAlpha *= a; font(size, weight); g.fillStyle = color; g.textAlign = 'center'; const X = u; if (HEAR) HEAR(s, X, y, all, size); g.__quiet = true; [...String(s)].forEach((ch, i) => { g.fillText(ch, u + w[i] / 2, y - (ch === ':' ? size * .06 : 0)); u += w[i]; }); g.__quiet = false; g.restore(); return u - X; }
+const DIGIT = {}, digitWide = weight => { if (!DIGIT[weight]) { g.save(); font(200, weight); DIGIT[weight] = Math.max(.585, Math.max(...[...'0123456789'].map(c => g.measureText(c).width)) / 200 * 1.03); g.restore(); } return DIGIT[weight]; };          // the room of the widest figure in these letters
+function digits(s, x, y, { size = S(120), weight = 700, color = C.ink, align = 'left', alpha: a = 1, adv = digitWide(weight) } = {}) { if (a <= 0) return 0; const w = [...String(s)].map(ch => size * (/\d/.test(ch) ? adv : /[:.,]/.test(ch) ? .28 : ch === ' ' ? .24 : ch === '%' ? .86 : .62)), all = w.reduce((p, q) => p + q, 0); let u = align === 'center' ? x - all / 2 : align === 'right' ? x - all : x; g.save(); g.globalAlpha *= a; font(size, weight); g.fillStyle = color; g.textAlign = 'center'; const X = u; if (HEAR) HEAR(s, X, y, all, size); g.__quiet = true; [...String(s)].forEach((ch, i) => { g.fillText(ch, u + w[i] / 2, y - (ch === ':' ? size * .06 : 0)); u += w[i]; }); g.__quiet = false; g.restore(); return u - X; }
 const count = (t, a, d, to, from = 0) => mix(from, to, out3(seg(t, a, a + d))), thousands = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 // ---------- small marks ----------
@@ -74,10 +79,21 @@ const halo = (x, y, r, c, a = .5) => { const q = g.createRadialGradient(x, y, 0,
 const dots = (c, a = .16, step = S(36), r = S(1.3)) => { g.save(); g.fillStyle = alpha(c, a); g.beginPath(); for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); } g.fill(); g.restore(); };
 let GRAIN = null; const grain = (a = .05) => { if (!GRAIN) { GRAIN = sheet(W, H); const c = GRAIN.getContext('2d'), d = c.createImageData(W, H); let s = 0x2027; for (let i = 0; i < d.data.length; i += 4) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = s >>> 24; d.data[i + 3] = 255; } c.putImageData(d, 0, 0); } g.save(); g.globalAlpha *= a; g.globalCompositeOperation = 'multiply'; g.drawImage(GRAIN, 0, 0); g.restore(); };         // it stands still, as paper does
 
+/** a night outside: black above, a little lighter on the ground, a floodlight far away and a few stars, all of it almost still. "ground": "night" */
+const night = (() => { let stars = null; const lamp = (x, y, r, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); for (const [p, k] of [[0, 1], [.1, .66], [.25, .34], [.45, .14], [.7, .04], [1, 0]]) q.addColorStop(p, alpha('#ffffff', a * k)); g.fillStyle = q; g.fillRect(0, 0, W, H); }; return (t = 0) => {
+  sky(C.deep, tint(C.deep, '#ffffff', .12), 0, H * .3, 0, H); const m = Math.max(W, H), x = W * (.88 + .015 * Math.sin(t / 5)), y = H * (TALL ? .045 : .13); lamp(x, y, m * .4, .42); lamp(W * .04, H * .3, m * .2, .12); halo(W * .5, H * 1.25, m * .55, C.accent, .16);
+  if (!stars) { stars = []; let s = 0x2027; const next = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32; for (let i = 0; i < 150; i++) stars.push([next() * W, next() ** 1.4 * H * .62, S(.8 + next() * 1.1), .1 + next() * .35]); } for (const [a, b, r, o] of stars) disc(a, b, r, alpha('#ffffff', o));
+}; })();
+
 // ---------- from one scene to the next: u is the time since the change; prev and next draw the two scenes ----------
 const farthest = (x, y) => Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([a, b]) => Math.hypot(a - x, b - y)));
 const TURN = {
   async cut(u, prev, next) { await next(); },
+  async flash(u, prev, next, { d = .3, color = C.accent } = {}) { await next(); const a = .8 * (1 - seg(u, 0, d)) ** 2; if (a <= .004) return; g.save(); g.globalAlpha *= a; fill(color); g.restore(); },
+  async squares(u, prev, next, { colors = ['#f2f6f6', C.deep] } = {}) {                       // a chequered flag runs over the picture
+    const n = TALL ? 8 : WIDE ? 14 : 10, z = W / n, m = Math.ceil(H / z), stay = .22, at = (i, j) => .3 * i / n + .22 * j / m + .02 * Math.sin(j * 1.1), end = .3 + .22 + stay + .16; if (u >= end) return next(); await prev(); const all = f => { for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) f(i, j, at(i, j)); };
+    g.save(); g.beginPath(); all((i, j, a) => { if (u > a + .1) g.rect(i * z - .5, j * z - .5, z + 1, z + 1); }); g.clip(); await next(); g.restore(); all((i, j, a) => { const p = Math.min(soft(seg(u, a, a + .1)), 1 - soft(seg(u, a + stay, a + stay + .12))); if (p <= 0) return; g.fillStyle = colors[(i + j) % 2 ? 0 : 1]; const k = z * p + (p >= 1 ? 1 : 0); g.fillRect(i * z + (z - k) / 2, j * z + (z - k) / 2, k, k); });
+  },
   async fade(u, prev, next, o = {}) { const p = soft(seg(u, 0, o.d || .5)); if (p < 1) await prev(); g.save(); g.globalAlpha = p; const c = TURN.b ||= sheet(); await onto(c, next); g.drawImage(c, 0, 0); g.restore(); },
   async iris(u, prev, next, { x = W / 2, y = H / 2, d = .7 } = {}) { const p = soft(seg(u, 0, d)); if (p < 1) await prev(); g.save(); g.beginPath(); g.arc(x, y, Math.max(.01, farthest(x, y) * p * 1.01), 0, 7); g.clip(); await next(); g.restore(); },
   async flood(u, prev, next, { x = W / 2, y = H / 2, d = .75, color = C.accent } = {}) { const p = soft(seg(u, 0, d)), far = farthest(x, y); if (p < 1) { await prev(); disc(x, y, far * Math.min(1.2, p * 1.2 + .02), color); } g.save(); g.beginPath(); g.arc(x, y, Math.max(.01, far * soft(seg(u, d * .16, d * 1.1)) * 1.01), 0, 7); g.clip(); await next(); g.restore(); },

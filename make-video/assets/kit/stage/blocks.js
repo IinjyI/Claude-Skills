@@ -10,8 +10,8 @@ const GROUND = {
   colour(t, c) { sky(tint(c, '#ffffff', .06), tint(c, '#000000', .26), 0, 0, W * .7, H); halo(W * (.85 + .05 * Math.sin(t / 5)), H * .12, Math.max(W, H) * .55, tint(c, '#ffffff', .5), .26); dots('#ffffff', .06); },
 };
 function toneOf(name) {
-  const c = { paper: C.paper, white: '#ffffff', dark: tint(C.deep, C.main, .2) }[name] || C[name] || (/^#/.test(name) ? name : C.main), ink = name === 'paper' || name === 'white' ? C.ink : inkOn(tint(c, '#000000', .1)), far = (a, b) => rgb(a).reduce((n, v, i) => n + Math.abs(v - rgb(b)[i]), 0);
-  const pick = [C.accent, C.third, C.second, C.main].filter(q => far(q, c) > .5).map(q => readable(q, c, 3)).find(q => far(q, ink) > .45) || ink; return { name, back: c, ink, dim: alpha(ink, .76), faint: a => alpha(ink, a), acc: pick, dark: light(c) < .22, card: name === 'white' ? C.paper : '#ffffff', paint: t => GROUND[name] ? GROUND[name](t) : GROUND.colour(t, c) };
+  const flat = VIDEO.ground === 'flat', out = VIDEO.ground === 'night' && name === 'dark', c = { paper: C.paper, white: '#ffffff', dark: flat ? C.deep : out ? tint(C.deep, '#ffffff', .06) : tint(C.deep, C.main, .2) }[name] || C[name] || (/^#/.test(name) ? name : C.main), ink = name === 'paper' || name === 'white' ? C.ink : inkOn(tint(c, '#000000', .1)), far = (a, b) => rgb(a).reduce((n, v, i) => n + Math.abs(v - rgb(b)[i]), 0);
+  const pick = [C.accent, C.third, C.second, C.main].filter(q => far(q, c) > .5).map(q => readable(q, c, 3)).find(q => far(q, ink) > .45) || ink; return { name, back: c, ink, dim: alpha(ink, .76), faint: a => alpha(ink, a), acc: pick, dark: light(c) < .22, card: name === 'white' ? C.paper : '#ffffff', paint: t => flat ? fill(c) : out ? night(t) : GROUND[name] ? GROUND[name](t) : GROUND.colour(t, c) };                // "ground": "flat": one even colour, no light and no dots; "night": see parts.js
 }
 
 // ---------- room for words and pictures ----------
@@ -21,7 +21,7 @@ const FITS = new Map();
 function headOf(s, t, [x, y, w, h], T, { size = S(WIDE ? 84 : TALL ? 104 : 72), anchor = WIDE ? 'middle' : 'top', align = s.align, a = .12, b = 1e9, measure = false } = {}) {
   let rows; const key = JSON.stringify([s.title, s.text ? 1 : 0, w, h, size]), had = FITS.get(key); if (had) [rows, size] = had; else { for (const most = size * .5; ; size *= .93) { rows = s.title ? evenly(s.title, w, size) : []; if (rows.length * size * 1.08 <= h * (s.text ? .66 : .9) && rows.every(r => rich(r, 0, 0, { size, track: -size * .02, draw: false }) <= w * 1.01) || size < most) break; } FITS.set(key, [rows, size]); }
   const small = S(WIDE ? 34 : TALL ? 40 : 30), more = s.text ? wrap(s.text, w, small, 400, { family: FONT.text }) : [], tagH = s.tag ? S(54) : 0, high = tagH + rows.length * size * 1.08 + (more.length ? S(22) + more.length * small * 1.36 : 0); if (measure) return high; let u = anchor === 'middle' ? y + (h - high) / 2 : anchor === 'bottom' ? y + h - high : y;
-  const ar = isAr([].concat(s.title || s.text || '').join('')), al = align || (ar ? 'right' : 'left'), X = al === 'right' ? x + w : al === 'center' ? x + w / 2 : x; if (s.tag) { const p = Math.min(out3(seg(t, a - .05, a + .4)), 1 - seg(t, b, b + .2)); text(isAr(s.tag) ? s.tag : s.tag.toUpperCase(), X, u + S(24), { size: S(24), weight: 600, family: FONT.mono, track: S(3.4), color: T.acc, align: al, alpha: p }); u += tagH; }
+  const ar = isAr([].concat(s.title || s.text || '').join('')), al = align || (ar ? 'right' : 'left'), X = al === 'right' ? x + w : al === 'center' ? x + w / 2 : x; if (s.tag) { const p = Math.min(out3(seg(t, a - .05, a + .4)), 1 - seg(t, b, b + .2)); text(tagged(s.tag), X, u + S(24), { size: S(24), weight: 600, family: FONT.mono, track: spaced(3.4), color: T.acc, align: al, alpha: p }); u += tagH; }
   sayRich(rows, t, a, { x: X, y: u + size * .84, size, color: T.ink, accent: T.acc, align: al, b }); u += rows.length * size * 1.08 + S(22); if (more.length) say(more, t, a + .25 + rows.length * .06, { b, x: X, y: u + small * .84, size: small, weight: 400, family: FONT.text, color: T.dim, lead: 1.36, align: al, d: .42, stagger: .05 }); return u + more.length * small * 1.36;
 }
 /** a small panel with a title and a line; (x, y): the middle of its top edge */
@@ -204,7 +204,7 @@ const LEAST = {
 const TONES = {};
 async function sceneAt(s, T) { const t = T - s.a; g.save(); const tone = TONES[s.tone] ||= toneOf(s.tone); tone.paint(T); await BLOCKS[s.block].draw(s, t, s.d, tone); g.restore(); }
 function showScenes() {
-  const L = SCENES = VIDEO.scenes.map(s => ({ ...s })), order = VIDEO.turns || (TALL ? ['push', 'flood', 'blinds', 'iris', 'ribbons'] : ['push', 'flood', 'ribbons', 'iris', 'blinds']), used = {}; if (VIDEO.end !== false && !L.some(s => s.block === 'end')) L.push({ block: 'end', for: END.seconds });
+  const L = SCENES = VIDEO.scenes.map(s => ({ ...s })), order = VIDEO.turns || (TALL ? ['push', 'flood', 'blinds', 'iris', 'ribbons'] : ['push', 'flood', 'ribbons', 'iris', 'blinds']), used = {}; if (VIDEO.end !== false && !L.some(s => s.block === 'end')) L.push({ block: 'end', for: END.seconds, ...(END.turn && { turn: END.turn }), ...(END.tone && { tone: END.tone }) });
   let a = 0, turn = 0, mood = 0, before = null; L.forEach((s, i) => {
     const B = BLOCKS[s.block]; if (!B) throw new Error(`video.json, scene ${i + 1}: there is no block "${s.block}". There are: ${Object.keys(BLOCKS).join(', ')}.`);
     s.style ||= (B.styles || [''])[(used[s.block] = (used[s.block] ?? -1) + 1) % (B.styles || ['']).length]; s.d = s.for ?? Math.max(LEAST[s.block]?.(s) ?? 2.8, letters(s) / 19 + 1.6); s.a = a; a = +(a + s.d).toFixed(3); s.side ||= i % 2 ? 'right' : 'left'; s.turn ||= i ? order[turn++ % order.length] : 'cut';

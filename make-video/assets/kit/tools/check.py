@@ -3,6 +3,7 @@
   pictures   missing ones, one-frame flashes, jumps where there is no cut                             (out/frames)
   privacy    words of video.json "never", names of the developers (from the commits of "project"), e-mail addresses, phone numbers, addresses and folders of a PC      (read off the pictures, on Windows)
   the file   length, size, colours, loudness, clipping                                                (the film itself)
+  the end    is the outro tone of the film's style really there when the last card comes               (the film itself)
 It ends with a list of what to look at. Not everything on that list is a fault: look at the picture named and decide."""
 import json, re, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
@@ -119,9 +120,18 @@ def thefile(f, film, W, H):
         if P > -.8: out.append(f"the sound may distort: its peak is {P:.1f} dB")
     return out, says
 
+def ending(f, film, V):
+    """the outro tone of the style, looked for in the finished film: (what is wrong, what was found)"""
+    o = V.get("outro")
+    if V.get("sound") is False or not isinstance(o, dict): return [], "no outro tone"
+    import sound as s
+    last = s.card(film); own = " ".join(o["notes"].split() if isinstance(o["notes"], str) else o["notes"]); lead = .5; long = min(3.0, film["seconds"] - last - .4); want = s.outro(o).mean(1)[:int(long * s.SR)]; got = s.read(f.resolve(), max(0, last - lead), long + 2 * lead).mean(1); n = len(want) + len(got); c = np.fft.irfft(np.fft.rfft(got, n) * np.conj(np.fft.rfft(want, n)), n)[:max(1, len(got) - len(want))]
+    e = np.concatenate([[0], np.cumsum(got ** 2)]); c /= np.sqrt((want ** 2).sum() * np.maximum(1e-9, e[len(want):len(want) + len(c)] - e[:len(c)])); i = int(np.argmax(c)); like, off = float(c[i]), i / s.SR - min(lead, last); says = f"outro tone {own}: likeness {like:.2f}, {off:+.2f} s from the last card"
+    return ([] if like > .4 and abs(off) < .06 else [f"the outro tone ({own}) is hardly there: {says}. Something lies over it, or the sound was made before the style was chosen: python tools/sound.py, then node tools/build.mjs join"]), says
+
 if __name__ == "__main__":
     V = js("video.json"); film = js("out/film.json"); never = V.get("never", []); who = authors(V); fps = V.get("fps", 60); target = next((a for a in sys.argv[1:] if not a.startswith("--")), None); fmt = next((a[9:] for a in sys.argv if a.startswith("--format=")), None) or ([V["format"]] if isinstance(V.get("format"), str) else V.get("format") or ["9:16"])[0]
     W, H = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}.get(fmt) or tuple(map(int, fmt.split("x"))); bad = {}
     bad["words"] = words(W, H, never + who, film.get("turns", [])); p, files = pictures(fps, [(c, 1) for c in film["cuts"]] + [(c["t"], .3 if c["what"] == "thump" else 1) for c in film["cues"] if c["what"] in ("page", "cut", "end", "thump")], round(film["seconds"] * fps)); bad["pictures"] = p; bad["privacy"], how = privacy(files, fps, never, who); says = ""
-    if target: bad["the file"], says = thefile(Path(target), film, W, H)
+    if target: bad["the file"], says = thefile(Path(target), film, W, H); more, tone = ending(Path(target), film, V); bad["the file"] += more; says += f"; {tone}"
     for k, l in bad.items(): print(f"{k}: " + ("nothing found" if not l else f"{len(l)} to look at") + (f" ({how})" if k == "privacy" else f" ({says})" if k == "the file" else "")); [print("  - " + x) for x in l[:14]]; len(l) > 14 and print(f"  ... and {len(l) - 14} more")

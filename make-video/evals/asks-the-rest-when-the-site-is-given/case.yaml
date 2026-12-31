@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: asks-the-rest-when-the-site-is-given
 expected_outcome: |
-  The website is given, so the entity is not asked for again. The skill asks what kind of video it should be, how long, and in which format, all at once. No film is started yet.
+  The website is given, so the entity is not asked for again. The skill asks in which style the video should be made (the style meant for this entity is recommended, the other existing one and a new one can be chosen), what kind of video it should be, how long, and in which format, all at once. No film is started yet.

@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: wrong-address-company-film
 expected_outcome: |
-  measuresoft.eg does not exist; the company's site is measuresofteg.com. The skill uses that one and says so. The film is a list of scenes with claims taken from the site, the last card has MeasureSoft large beside the logo, and stills of the scenes are drawn.
+  measuresoft.eg does not exist; the company's site is measuresofteg.com. The skill uses that one and says so. The film is in the style measuresoft, a list of scenes on its flat dark ground with claims taken from the site; the last card has MeasureSoft large beside the logo, and stills of the scenes are drawn.

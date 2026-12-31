@@ -1,0 +1,24 @@
+{
+ "notes": "E4 A4 B4 D5 E5 A5",
+ "at": [
+  0,
+  0.15,
+  0.3,
+  0.45,
+  0.6,
+  1.1
+ ],
+ "voice": "synth",
+ "force": [
+  0.7,
+  0.72,
+  0.75,
+  0.8,
+  0.85,
+  1.25
+ ],
+ "lands": 1.1,
+ "chord": "A2 E3 B3 E4",
+ "bass": "A1",
+ "says": "five start lights, a held breath, lights out"
+}

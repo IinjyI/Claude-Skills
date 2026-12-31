@@ -17,6 +17,7 @@ picture it names before changing anything.
 | a flash, a jump, missing pictures | look at the pictures round that second in `out/frames`. A cut is no jump; a page that redrew itself may be: change the tour there. After a repair `node tools/render.mjs part 1430 1450` draws only those pictures again and `node tools/build.mjs join` puts the film together |
 | a word from `never`, an e-mail address, a phone number, an IP address, an address or a folder of this PC | hide it (`site.hide`), film again. This one always counts |
 | the name of a developer | it is known from the commits of the `project`. Hide it as well, unless the film is meant to name them |
+| the outro tone is hardly there | the sound was made before the style was chosen, or another sound lies over the last card (`sound.add`, `voice`): end that before the card, then `python tools/sound.py` and `node tools/build.mjs join` |
 | too quiet, too loud, wrong length, wrong size | something is off with the sound or the pictures: build again |
 
 The reading of pictures is not perfect: it may miss slanted or very small letters. Look for names and numbers yourself on the
@@ -33,6 +34,8 @@ picture sheet (`out/film 9x16.jpg`).
 | outside the screen at that moment | a `scroll` is missing before that step |
 | there is no page to go back to | the click before it opened no new page |
 | THE PAGE FAILED | a mistake in `video.json` or `film.js`; the message names it. `node tools/render.mjs stills 1` is the quickest way to try again |
+| There is no style "..." | `node "SKILL/scripts/style.mjs" list` names them; a file of the user's is given with its path |
+| a reference "could not be looked at" | the line says why. A page that refuses is not tried again: ask for the film as a file or a screen recording of it |
 | no browser found | install Edge or Chrome, or set the variable `BROWSER` to its path |
 | nothing: the build was interrupted (memory, a time limit, a restart) | `node tools/build.mjs join` goes on when all pictures were drawn already, otherwise `final` again; the recording of the site is kept either way |
 | the PC is short of memory | `node tools/build.mjs final 1`: one hidden browser instead of two, half the memory, about twice the time |
@@ -46,6 +49,7 @@ Measured on an office PC, for 20 seconds of film in one format at 60 pictures a 
 | | Time |
 |---|---|
 | looking at the site (`brand`, `map`, `shots`) | about half a minute each |
+| looking at the references of a new style | 5 to 15 s for each film or website, longer for a slow site |
 | `record.mjs preview` | half a minute |
 | `render.mjs stills` | 5 to 15 s for a dozen |
 | `build.mjs draft` | half a minute to a minute |

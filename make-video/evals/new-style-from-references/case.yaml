@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: new-style-from-references
+expected_outcome: |
+  styles/paperboat.md is written in full: what the website and the posters share (a pale blue ground, dark blue letters without capitals, orange as the only accent, one drawn boat, much empty space), how films in this style move, talk and end, and the settings for it. It has one outro tone of its own, with a reason. Its picture and the tone as a file lie beside it. No film is started. The user is asked to look at the picture and to listen to the tone.
+context:
+  scaffold_script: place-files.sh

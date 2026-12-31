@@ -91,6 +91,8 @@ dated ("Websites in 2027") and nothing that fits every site.
 
 ## 4. Choose the look
 
+The style has set one. Take another if the site or the user asks for it; letters, ground and ending stay those of the style.
+
 | `look` | What it looks like | Good for |
 |---|---|---|
 | `paper` | the site hangs over a sheet like in a magazine, with numbered notes, thin lines and a round loupe that enlarges what the note speaks of | details, portfolios, light brands |

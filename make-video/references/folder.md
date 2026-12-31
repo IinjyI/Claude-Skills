@@ -65,7 +65,7 @@ program does not have.
 - `node tools/look.mjs brand` takes logo, colours and letters from the running page, or, as long as there is none, from the files.
   Run it again when the app runs. Other logos of the project are listed by `new.mjs`.
 - A project may belong to a company that is known: its `entity.json` names the folders where its projects lie (`owns`). Then the
-  company's brand, last card and rules are used and the project's name stands small on the last card. Tell the user; it may be
+  company's brand, last card, style and rules are used and the project's name stands small on the last card. Tell the user; it may be
   wrong.
 - An app in its own colours for a company with other ones: put the app's into `colors` of the film's `video.json`.
 

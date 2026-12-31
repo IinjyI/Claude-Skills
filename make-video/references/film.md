@@ -1,7 +1,8 @@
 # Film of scenes: product film, teaser, full tour
 
 The film is a list of `scenes` in `video.json`. Every scene is one block (a hook, a screen, a phone, steps, figures ...)
-drawn in the brand's colours, in any format.
+drawn in the style of the film and the brand's colours, in any format. `style.md` in the film's folder says how the lines are built, how much
+stands on a scene and what does not belong: read it first. Where it and this page disagree, it is right.
 
 1. [Find out what is true](#1-find-out-what-is-true)
 2. [The story](#2-the-story)
@@ -113,8 +114,8 @@ real data exists, ask before anything is filmed. How an app is started from its 
 - `for`: seconds. Left out, a scene lasts as long as its words take to read and its parts to appear. `render.mjs` prints how long
   the whole film has become.
 - `tone`: the ground: `paper white dark main second third accent` or a colour (`"#0d0f17"`). `side`: where the words stand,
-  `left` or `right`. `turn`: how it comes in: `push flood blinds iris ribbons fade cut`; `turnFrom: [0.7, 0.4]` where a flood or an
-  iris starts. `style`: see the blocks. Whatever is left out is chosen so that neighbours never look alike.
+  `left` or `right`. `turn`: how it comes in: `push flood blinds iris ribbons fade cut`, `flash` a cut with a short light in the accent
+  colour, `squares` a chequered flag that runs over the picture; `turnFrom: [0.7, 0.4]` where a flood or an iris starts. `style`: see the blocks. Whatever is left out is chosen so that neighbours never look alike.
 - Not too many turns: a hard `cut` between two quiet scenes is a good rest.
 
 ## 6. Drawings of your own

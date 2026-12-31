@@ -1,0 +1,19 @@
+{
+ "notes": "C5 G5 E5 C6",
+ "at": [
+  0,
+  0.6,
+  0.9,
+  1.2
+ ],
+ "voice": "bell",
+ "force": [
+  1,
+  0.8,
+  0.8,
+  1.1
+ ],
+ "chord": "C3 G3 E4 D5",
+ "bass": "C2",
+ "says": "up, down, up, like the line of the company's mark"
+}
