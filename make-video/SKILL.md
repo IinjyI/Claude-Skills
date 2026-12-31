@@ -63,6 +63,12 @@ tour · `--length` short, medium, minute, long or seconds · `--format` one or s
 `video.json` into a folder of its own. If the entity is known from an earlier film, it adds the brand and prints the rules the user
 has set for it: follow them. (`--check` says whether anything is missing on this PC.)
 
+**Films the entity already has set the style.** `new.mjs` lists them. Look at those of the same kind before you write anything
+(`python tools/sheet.py film "<film>" earlier.jpg 3`) and note what they share: ground, letters, how much is on screen at a time,
+how one scene turns into the next, music, last card. People put a new film next to the old ones and expect one series, so it has to
+look like them unless the user wants something new. Where the rules name an engine those films were made with, use that one instead
+of the scenes of this skill.
+
 **A project folder** is read, never changed. `new.mjs` says what lies in it: a website is filmed from there, an app has to be started
 first, with demonstration data, and a project without pages becomes a film of scenes. Read `references/folder.md` for how.
 

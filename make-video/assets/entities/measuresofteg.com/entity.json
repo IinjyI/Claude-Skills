@@ -28,6 +28,7 @@
  },
  "rules": [
   "measuresoft.eg is no website that exists; the company's site is measuresofteg.com. Say so once if the user wrote the first.",
+  "Films about a product are one series: SCADAML, Drilling Log, Gas Monitor, PPE Monitor. A new one has to match them; a film made of this skill's own scenes was turned down because it did not. They have an engine of their own in D:/MOS/Projects/MeasureSoft-Videos/source (README.txt there; one page per film in stage/, music in music.py, bash build.sh <film>). What they share: a flat dark ground without cards or gradients (nearly black, dark earth colours for the Drilling Log), one accent colour, one plain sentence per scene with one grey line below it, the program's real pages shown large, one movement taken from the subject at every cut, the same last card.",
   "The last card: \"MeasureSoft\" large beside the logo, the product's name small below it (\"line\"), and that the data is demonstration data (\"small\").",
   "Name no developer in any film: not on screen, not in the file name. When commits were read for it, put the names found there into \"never\" of that film.",
   "A film about work that was done shows all of it, with enough detail to understand each piece; a first short Odoo film was too thin. Show the work, not who did it.",
